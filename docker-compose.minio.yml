@@ -1,0 +1,51 @@
+# MinIO Docker Compose Configuration for Development
+# This file is provided for future developers who want to set up MinIO locally
+#
+# USAGE:
+# 1. Uncomment the configuration below
+# 2. Run: docker-compose -f docker-compose.minio.yml up -d
+# 3. Access MinIO Console at: http://localhost:9001
+# 4. Create a bucket named "testing-for-first-time" (or update S3_BUCKET_NAME in .env)
+#
+# Default credentials: minioadmin / minioadmin123
+
+# version: '3.8'
+#
+# services:
+#   minio:
+#     image: minio/minio:latest
+#     container_name: minio-dev
+#     ports:
+#       - '9000:9000' # MinIO API
+#       - '9001:9001' # MinIO Console
+#     environment:
+#       MINIO_ROOT_USER: minioadmin
+#       MINIO_ROOT_PASSWORD: minioadmin123
+#     command: server /data --console-address ":9001"
+#     volumes:
+#       - minio_data:/data
+#     healthcheck:
+#       test: ['CMD', 'curl', '-f', 'http://localhost:9000/minio/health/live']
+#       interval: 30s
+#       timeout: 20s
+#       retries: 3
+#
+#   # Optional: MinIO Client for automatic bucket creation
+#   minio-client:
+#     image: minio/mc:latest
+#     container_name: minio-client
+#     depends_on:
+#       - minio
+#     entrypoint: >
+#       /bin/sh -c "
+#       sleep 10;
+#       /usr/bin/mc alias set minio http://minio:9000 minioadmin minioadmin123;
+#       /usr/bin/mc mb minio/testing-for-first-time --ignore-existing;
+#       /usr/bin/mc policy set public minio/testing-for-first-time;
+#       echo 'MinIO setup complete. Bucket created: testing-for-first-time';
+#       exit 0;
+#       "
+#
+# volumes:
+#   minio_data:
+#     driver: local
