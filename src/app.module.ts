@@ -1,16 +1,15 @@
+import { GlobalCacheModule } from '@common/cache'
+import { ConfigModule, CustomConfigService } from '@common/config'
+import { GlobalExceptionFilter } from '@common/filters'
+import { CustomCacheInterceptor } from '@common/interceptors'
+import { DiscordNotificationService, RedisModule } from '@common/services'
+import { DatabaseModule } from '@database/db.module'
+import { ProgramManagementModule } from '@modules/program-management/program-management.module'
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
-import { GlobalCacheModule } from './common/cache/cache.module'
-import { ConfigModule } from './common/config/config.module'
-import { CustomConfigService } from './common/config/config.service'
-import { GlobalExceptionFilter } from './common/filters/http-exception-filter'
-import { CustomCacheInterceptor } from './common/interceptors/cache.interceptor'
-import { RedisModule } from './common/services/cache/redis.module'
-import { DiscordNotificationService } from './common/services/discord-notification.service'
-import { DatabaseModule } from './database/db.module'
 
 @Module({
-  imports: [ConfigModule, DatabaseModule, GlobalCacheModule, RedisModule],
+  imports: [ConfigModule, DatabaseModule, GlobalCacheModule, RedisModule, ProgramManagementModule],
   providers: [
     CustomConfigService,
     DiscordNotificationService,

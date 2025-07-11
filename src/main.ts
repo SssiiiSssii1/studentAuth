@@ -1,3 +1,5 @@
+import { CustomConfigService } from '@common/config'
+import { LoggingInterceptor } from '@common/interceptors'
 import fastifyCompress from '@fastify/compress'
 import helmet from '@fastify/helmet'
 import fastifyMultipart from '@fastify/multipart'
@@ -5,11 +7,9 @@ import { Logger, ValidationPipe } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { AppModule } from '@src/app.module'
 import { FastifyReply, FastifyRequest } from 'fastify'
-import { AppModule } from './app.module'
-import { CustomConfigService } from './common/config/config.service'
-
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor'
+import 'tsconfig-paths/register'
 
 process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
   const rejectionLogger = new Logger('UnhandledPromiseRejection')
