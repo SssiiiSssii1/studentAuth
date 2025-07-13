@@ -1,11 +1,20 @@
 import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
+import { InstructorsModule } from '../instructors/instructors.module'
+import { ProgramsModule } from '../programs/programs.module'
+import { ScheduledProgramController } from './controllers/scheduled-program.controller'
 import { ScheduledProgramEntity } from './entities/scheduled-program.entity'
 import { ScheduledProgramRepository } from './repositories/scheduled-program.repository'
+import { ScheduledProgramService } from './services/scheduled-program.service'
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ScheduledProgramEntity])],
-  providers: [ScheduledProgramRepository],
-  exports: [ScheduledProgramRepository],
+  imports: [
+    TypeOrmModule.forFeature([ScheduledProgramEntity]),
+    ProgramsModule,
+    InstructorsModule,
+  ],
+  controllers: [ScheduledProgramController],
+  providers: [ScheduledProgramRepository, ScheduledProgramService],
+  exports: [ScheduledProgramRepository, ScheduledProgramService],
 })
 export class ScheduledProgramsModule { }
