@@ -1,11 +1,15 @@
 import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
+import { SessionsModule } from '../sessions/sessions.module'
+import { SessionMaterialController } from './controllers/session-material.controller'
 import { SessionMaterialEntity } from './entities/session-material.entity'
 import { SessionMaterialRepository } from './repositories/session-material.repository'
+import { SessionMaterialService } from './services/session-material.service'
 
 @Module({
-  imports: [TypeOrmModule.forFeature([SessionMaterialEntity])],
-  providers: [SessionMaterialRepository],
-  exports: [SessionMaterialRepository],
+  imports: [TypeOrmModule.forFeature([SessionMaterialEntity]), SessionsModule],
+  controllers: [SessionMaterialController],
+  providers: [SessionMaterialRepository, SessionMaterialService],
+  exports: [SessionMaterialRepository, SessionMaterialService],
 })
 export class SessionMaterialsModule { }
