@@ -1,5 +1,5 @@
 import { AbstractEntity } from '@common/abstract'
-import { ProgramLevel } from '@common/enums'
+import { ProgramLevel, ProgramStatus } from '@common/enums'
 import { TagEntity } from '@modules/tags/entities/tag.entity'
 import { ApiProperty } from '@nestjs/swagger'
 import { Column, Entity, JoinTable, ManyToMany } from 'typeorm'
@@ -76,6 +76,14 @@ export class ProgramEntity extends AbstractEntity {
   })
   @Column({ type: 'decimal', precision: 10, scale: 2, nullable: false })
   price: number
+
+  @ApiProperty({
+    example: ProgramStatus.DRAFT,
+    description: 'Current status of the program creation process',
+    enum: ProgramStatus,
+  })
+  @Column({ type: 'enum', enum: ProgramStatus, default: ProgramStatus.DRAFT })
+  status: ProgramStatus
 
   @ApiProperty({
     type: () => [TagEntity],
