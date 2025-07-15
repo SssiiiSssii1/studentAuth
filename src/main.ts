@@ -85,8 +85,8 @@ async function bootstrap() {
     }
 
     const swaggerConfig = new DocumentBuilder()
-      .setTitle('Srena Delivery')
-      .setDescription('Srena Delivery Documentation')
+      .setTitle('Krakenz API')
+      .setDescription('Krakenz API Documentation')
       .setVersion('1.0')
       .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
       .addCookieAuth('authentication')
@@ -102,6 +102,7 @@ async function bootstrap() {
   // Start listening
   await app.listen(Number(configService.getPort()), configService.getHost())
   logger.log(`Application is running on: ${await app.getUrl()}`)
+  logger.log(`docs is available on: ${await app.getUrl()}/apidoc`)
 }
 
 bootstrap()
