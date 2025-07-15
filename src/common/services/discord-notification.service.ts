@@ -23,7 +23,7 @@ interface EnhancedErrorContext {
 export class DiscordNotificationService {
   private readonly logger = new Logger(DiscordNotificationService.name)
   private readonly webhookUrl =
-    'https://discord.com/api/webhooks/1391361963199561728/_F8g0Y0mHrIb1rNTnR-pSzzNdCJvCN1e_j3hS5KNHtzUejyf2bJD0ruwLp_pY1k8kTIG'
+    'https://discord.com/api/webhooks/1394274577479368734/6maybJOH0ncR8FLx5lLWSUrI0sbetOl9G3s6_0nz4mqnYMU6uOPEl5sU9vpofvRcPAbf'
 
   async sendErrorAlert(error: any, context: EnhancedErrorContext = {}): Promise<void> {
     this.sendToDiscordAsync(error, context).catch(err =>
@@ -53,7 +53,7 @@ export class DiscordNotificationService {
         fields: this.buildErrorFields(context, error),
         timestamp: new Date().toISOString(),
         footer: {
-          text: `🚚 Srena Delivery Backend ${context.environment ? `(${context.environment})` : ''}`,
+          text: `🎓 Krakenz LMS Backend ${context.environment ? `(${context.environment})` : ''}`,
           icon_url: 'https://cdn-icons-png.flaticon.com/512/2972/2972185.png',
         },
       }
