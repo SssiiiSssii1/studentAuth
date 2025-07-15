@@ -5,6 +5,9 @@ export type EntityType =
   | 'merchant'
   | 'item'
   | 'admin'
+  | 'program'
+  | 'session'
+  | 'instructor'
 
 export type FileType =
   | 'receipt'
@@ -14,6 +17,11 @@ export type FileType =
   | 'avatar'
   | 'merchant_images'
   | 'banner'
+  | 'course_card'
+  | 'course_gif'
+  | 'preview_video'
+  | 'session_thumbnail'
+  | 'session_material'
 
 export interface FileUploadOptions {
   entityType: EntityType
