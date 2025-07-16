@@ -3,13 +3,13 @@ import { ApiPropertyOptional } from '@nestjs/swagger'
 import {
   IsArray,
   IsEnum,
+  IsNumber,
   IsOptional,
   IsString,
   IsUUID,
   MaxLength,
-  MinLength,
-  IsNumber,
   Min,
+  MinLength,
 } from 'class-validator'
 
 export class UpdateProgramDto {
@@ -32,6 +32,17 @@ export class UpdateProgramDto {
   @IsString()
   @MaxLength(1000)
   description?: string
+
+  @ApiPropertyOptional({
+    example:
+      'This comprehensive course covers everything from basic modeling to advanced animation techniques, perfect for aspiring 3D artists.',
+    description:
+      'What this course is about - detailed explanation of course content and objectives',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  what_course_about?: string
 
   @ApiPropertyOptional({
     enum: ProgramLevel,

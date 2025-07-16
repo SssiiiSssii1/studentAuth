@@ -1,15 +1,25 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
-  IsDecimal,
+  IsNumber,
   IsOptional,
   IsString,
   MaxLength,
-  MinLength,
-  IsNumber,
   Min,
+  MinLength,
 } from 'class-validator'
 
 export class UpdateProgramDetailsDto {
+  @ApiPropertyOptional({
+    example:
+      'This comprehensive course covers everything from basic modeling to advanced animation techniques, perfect for aspiring 3D artists.',
+    description:
+      'What this course is about - detailed explanation of course content and objectives',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  what_course_about?: string
+
   @ApiProperty({
     example: 'Blender',
     description: 'Software used in the program',
@@ -58,4 +68,4 @@ export class UpdateProgramDetailsDto {
   @IsString()
   @MaxLength(500)
   preview_video?: string
-} 
+}
