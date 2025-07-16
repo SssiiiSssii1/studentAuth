@@ -1,10 +1,5 @@
 import { FilterQuery, Paginate } from '@common/decorators'
 import { Pagination } from '@common/dtos'
-import { StorageService } from '@common/services/storage/storage.service'
-import { StorageLocationsEnum } from '@common/services/storage/storage.constants'
-import { FileInterceptor } from '@common/interceptors/file.interceptor'
-import { UploadedImage } from '@common/decorators/UploadFile.decorator'
-import { ApiFile } from '@common/decorators/api-file.decorator'
 import {
   Body,
   Controller,
@@ -12,11 +7,9 @@ import {
   Get,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Put,
-  Patch,
-  UseInterceptors,
-  UploadedFile,
 } from '@nestjs/common'
 import {
   ApiBody,
@@ -24,16 +17,21 @@ import {
   ApiParam,
   ApiResponse,
   ApiTags,
-  ApiConsumes,
 } from '@nestjs/swagger'
 import {
+  ConfirmFileUploadDto,
+  ConfirmVideoStreamingDto,
   CreateProgramDto,
-  ProgramFilterDto,
-  UpdateProgramDto,
-  UpdateProgramDetailsDto,
-  CreateProgramSessionsDto,
   CreateProgramSessionMaterialsDto,
-  FinalizeProgramDto
+  CreateProgramSessionsDto,
+  FinalizeProgramDto,
+  GeneratePresignedUrlDto,
+  InitiateVideoStreamingDto,
+  PresignedUrlResponse,
+  ProgramFilterDto,
+  StreamingInitiationResponse,
+  UpdateProgramDetailsDto,
+  UpdateProgramDto,
 } from '../dtos'
 import { ProgramEntity } from '../entities/program.entity'
 import { ProgramService } from '../services/program.service'
@@ -41,10 +39,7 @@ import { ProgramService } from '../services/program.service'
 @ApiTags('Programs')
 @Controller('programs')
 export class ProgramController {
-  constructor(
-    private readonly programService: ProgramService,
-    private readonly storageService: StorageService,
-  ) { }
+  constructor(private readonly programService: ProgramService) { }
 
   @Post()
   @ApiOperation({ summary: 'Create a new program (Step 1: Basic Information)' })
@@ -76,149 +71,95 @@ export class ProgramController {
     return await this.programService.updateProgramDetails(id, updateDto)
   }
 
-  @Post(':id/upload-course-card')
-  @ApiOperation({ summary: 'Upload course card photo' })
+  // Presigned Upload Endpoints
+
+  @Post(':id/generate-upload-url')
+  @ApiOperation({ summary: 'Generate presigned URL for file upload' })
   @ApiParam({ name: 'id', description: 'Program ID' })
-  @ApiConsumes('multipart/form-data')
-  @ApiFile('file', true)
-  @UseInterceptors(FileInterceptor('file'))
+  @ApiBody({ type: GeneratePresignedUrlDto })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Course card photo uploaded successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string' },
-        fileUrl: { type: 'string' },
-        filePath: { type: 'string' },
-      },
-    },
+    description: 'Presigned URL generated successfully',
+    type: PresignedUrlResponse,
   })
-  async uploadCourseCard(
+  async generatePresignedUrl(
     @Param('id') id: string,
-    @UploadedImage() file: Express.Multer.File,
-  ) {
-    const uploadResult = await this.storageService.uploadFile(file, {
-      entityType: 'program',
-      entityId: id,
-      fileType: 'course_card',
-      location: StorageLocationsEnum.DEFAULT_CONTAINER,
-      allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
-      maxSize: 5 * 1024 * 1024, // 5MB
-    })
-
-    if (!uploadResult.success) {
-      throw new Error(uploadResult.error || 'Upload failed')
-    }
-
-    // Update the program with the file path
-    await this.programService.updateProgram(id, {
-      course_card_photo: uploadResult.filePath
-    })
-
-    return {
-      message: 'Course card photo uploaded successfully',
-      fileUrl: uploadResult.fileUrl,
-      filePath: uploadResult.filePath,
-    }
+    @Body() generateDto: GeneratePresignedUrlDto,
+  ): Promise<PresignedUrlResponse> {
+    return await this.programService.generatePresignedUrl(id, generateDto)
   }
 
-  @Post(':id/upload-course-gif')
-  @ApiOperation({ summary: 'Upload course details GIF' })
+  @Post(':id/confirm-upload')
+  @ApiOperation({ summary: 'Confirm file upload and associate with program' })
   @ApiParam({ name: 'id', description: 'Program ID' })
-  @ApiConsumes('multipart/form-data')
-  @ApiFile('file', true)
-  @UseInterceptors(FileInterceptor('file'))
+  @ApiBody({ type: ConfirmFileUploadDto })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Course details GIF uploaded successfully',
+    description: 'File upload confirmed successfully',
     schema: {
       type: 'object',
       properties: {
+        success: { type: 'boolean' },
         message: { type: 'string' },
-        fileUrl: { type: 'string' },
-        filePath: { type: 'string' },
       },
     },
   })
-  async uploadCourseGif(
+  async confirmFileUpload(
     @Param('id') id: string,
-    @UploadedFile() file: Express.Multer.File,
+    @Body() confirmDto: ConfirmFileUploadDto,
   ) {
-    const uploadResult = await this.storageService.uploadFile(file, {
-      entityType: 'program',
-      entityId: id,
-      fileType: 'course_gif',
-      location: StorageLocationsEnum.DEFAULT_CONTAINER,
-      allowedTypes: ['image/gif'],
-      maxSize: 10 * 1024 * 1024, // 10MB
-    })
-
-    if (!uploadResult.success) {
-      throw new Error(uploadResult.error || 'Upload failed')
-    }
-
-    // Update the program with the file path
-    await this.programService.updateProgram(id, {
-      course_details_gif: uploadResult.filePath
-    })
-
-    return {
-      message: 'Course details GIF uploaded successfully',
-      fileUrl: uploadResult.fileUrl,
-      filePath: uploadResult.filePath,
-    }
+    return await this.programService.confirmFileUpload(id, confirmDto)
   }
 
-  @Post(':id/upload-preview-video')
-  @ApiOperation({ summary: 'Upload preview video' })
+  // Video Streaming Endpoints (Placeholder)
+
+  @Post(':id/initiate-video-streaming')
+  @ApiOperation({
+    summary:
+      'Initiate video streaming upload (placeholder for streaming provider)',
+  })
   @ApiParam({ name: 'id', description: 'Program ID' })
-  @ApiConsumes('multipart/form-data')
-  @ApiFile('file', true)
-  @UseInterceptors(FileInterceptor('file'))
+  @ApiBody({ type: InitiateVideoStreamingDto })
   @ApiResponse({
     status: HttpStatus.OK,
-    description: 'Preview video uploaded successfully',
+    description: 'Video streaming initiated successfully',
+    type: StreamingInitiationResponse,
+  })
+  async initiateVideoStreaming(
+    @Param('id') id: string,
+    @Body() streamingDto: InitiateVideoStreamingDto,
+  ): Promise<StreamingInitiationResponse> {
+    return await this.programService.initiateVideoStreaming(id, streamingDto)
+  }
+
+  @Post(':id/confirm-video-streaming')
+  @ApiOperation({
+    summary: 'Confirm video streaming upload and associate with program',
+  })
+  @ApiParam({ name: 'id', description: 'Program ID' })
+  @ApiBody({ type: ConfirmVideoStreamingDto })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Video streaming confirmed successfully',
     schema: {
       type: 'object',
       properties: {
+        success: { type: 'boolean' },
         message: { type: 'string' },
-        fileUrl: { type: 'string' },
-        filePath: { type: 'string' },
       },
     },
   })
-  async uploadPreviewVideo(
+  async confirmVideoStreaming(
     @Param('id') id: string,
-    @UploadedFile() file: Express.Multer.File,
+    @Body() confirmDto: ConfirmVideoStreamingDto,
   ) {
-    const uploadResult = await this.storageService.uploadFile(file, {
-      entityType: 'program',
-      entityId: id,
-      fileType: 'preview_video',
-      location: StorageLocationsEnum.DEFAULT_CONTAINER,
-      allowedTypes: ['video/mp4', 'video/webm', 'video/ogg'],
-      maxSize: 50 * 1024 * 1024, // 50MB
-    })
-
-    if (!uploadResult.success) {
-      throw new Error(uploadResult.error || 'Upload failed')
-    }
-
-    // Update the program with the file path
-    await this.programService.updateProgram(id, {
-      preview_video: uploadResult.filePath
-    })
-
-    return {
-      message: 'Preview video uploaded successfully',
-      fileUrl: uploadResult.fileUrl,
-      filePath: uploadResult.filePath,
-    }
+    return await this.programService.confirmVideoStreaming(id, confirmDto)
   }
 
   @Patch(':id/sessions')
-  @ApiOperation({ summary: 'Create/update program sessions (Step 3: Sessions)' })
+  @ApiOperation({
+    summary: 'Create/update program sessions (Step 3: Sessions)',
+  })
   @ApiParam({ name: 'id', description: 'Program ID' })
   @ApiBody({ type: CreateProgramSessionsDto })
   @ApiResponse({
@@ -233,8 +174,47 @@ export class ProgramController {
     return await this.programService.createProgramSessions(id, createDto)
   }
 
+  @Patch(':id/sessions/reorder')
+  @ApiOperation({ summary: 'Reorder program sessions (drag and drop)' })
+  @ApiParam({ name: 'id', description: 'Program ID' })
+  @ApiBody({
+    schema: {
+      type: 'object',
+      properties: {
+        sessions: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              sessionId: { type: 'string', description: 'Session ID' },
+              newOrder: {
+                type: 'number',
+                description: 'New session order/number',
+              },
+            },
+            required: ['sessionId', 'newOrder'],
+          },
+        },
+      },
+      required: ['sessions'],
+    },
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Sessions reordered successfully',
+    type: ProgramEntity,
+  })
+  async reorderProgramSessions(
+    @Param('id') id: string,
+    @Body() body: { sessions: { sessionId: string; newOrder: number }[] },
+  ): Promise<ProgramEntity> {
+    return await this.programService.reorderProgramSessions(id, body.sessions)
+  }
+
   @Patch(':id/materials')
-  @ApiOperation({ summary: 'Create/update session materials (Step 4: Session Materials)' })
+  @ApiOperation({
+    summary: 'Create/update session materials (Step 4: Session Materials)',
+  })
   @ApiParam({ name: 'id', description: 'Program ID' })
   @ApiBody({ type: CreateProgramSessionMaterialsDto })
   @ApiResponse({
@@ -246,7 +226,10 @@ export class ProgramController {
     @Param('id') id: string,
     @Body() createDto: CreateProgramSessionMaterialsDto,
   ): Promise<ProgramEntity> {
-    return await this.programService.createProgramSessionMaterials(id, createDto)
+    return await this.programService.createProgramSessionMaterials(
+      id,
+      createDto,
+    )
   }
 
   @Post(':id/finalize')
