@@ -28,7 +28,7 @@ export class CreateScheduledProgramDto {
   })
   @Type(() => Date)
   @IsDate()
-  @ValidateIf((o) => o.start_date && o.end_date > o.start_date)
+  @ValidateIf(o => o.start_date && o.end_date > o.start_date)
   end_date: Date
 
   @ApiProperty({
@@ -68,4 +68,18 @@ export class CreateScheduledProgramDto {
   @IsArray()
   @IsUUID('all', { each: true })
   instructor_ids?: string[]
-} 
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: [
+      '123e4567-e89b-12d3-a456-426614174001',
+      '123e4567-e89b-12d3-a456-426614174002',
+    ],
+    description:
+      'Array of session IDs to include in this scheduled program. If not provided, all sessions from the program will be included.',
+  })
+  @IsOptional()
+  @IsArray()
+  @IsUUID('all', { each: true })
+  selected_session_ids?: string[]
+}
