@@ -30,13 +30,25 @@ export class CreateProgramDto {
   @MaxLength(1000)
   description?: string
 
-  @ApiProperty({
+  @ApiPropertyOptional({
+    example:
+      'This comprehensive course covers everything from basic modeling to advanced animation techniques, perfect for aspiring 3D artists.',
+    description:
+      'What this course is about - detailed explanation of course content and objectives',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  what_course_about?: string
+
+  @ApiPropertyOptional({
     enum: ProgramLevel,
     example: ProgramLevel.BEGINNER,
     description: 'Program difficulty level',
   })
+  @IsOptional()
   @IsEnum(ProgramLevel)
-  level: ProgramLevel
+  level?: ProgramLevel
 
   @ApiPropertyOptional({
     example: 'https://example.com/program-thumbnail.jpg',
