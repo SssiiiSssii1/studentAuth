@@ -86,4 +86,17 @@ export class CustomConfigService {
   getS3_ENDPOINT(): string {
     return this.get('S3_ENDPOINT', 'http://localhost:9000')
   }
+
+  getAdminEmail(): string {
+    return this.get<string>('ADMIN_EMAIL', '')
+  }
+
+  getAdminFullName(): string {
+    return this.get<string>('ADMIN_FULL_NAME', '')
+  }
+
+  getAdminPassword(): string {
+    return this.get<string>('ADMIN_PASSWORD', '')
+  }
+
 }

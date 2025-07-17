@@ -7,11 +7,19 @@ import { CustomConfigService } from '../config/config.service'
 
 const cacheModule = CacheModule.registerAsync<RedisClientOptions>({
     imports: [ConfigModule],
-    useFactory: (configService: CustomConfigService) => ({
-        url: configService.getRedisUrl(),
-        connectTimeout: false,
-        store: redisStore,
-    }),
+    useFactory: async (configService: CustomConfigService) => {
+        const store = await redisStore({
+            url: configService.getRedisUrl(),
+            socket: {
+                tls: true,
+                rejectUnauthorized: false,
+            },
+        })
+
+        return {
+            store,
+        }
+    },
     inject: [CustomConfigService],
 })
 

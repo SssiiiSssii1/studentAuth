@@ -8,9 +8,12 @@ import { CustomCacheInterceptor } from './common/interceptors/cache.interceptor'
 import { RedisModule } from './common/services/cache/redis.module'
 import { DiscordNotificationService } from './common/services/discord-notification.service'
 import { DatabaseModule } from './database/db.module'
+import { AdminModule } from './Modules/Admin/admin.module'
+import { AuthModule } from './Modules/Auth/auth.module'
+import { RefreshTokenModule } from './Modules/RefreshToken/refreshToken.module'
 
 @Module({
-  imports: [ConfigModule, DatabaseModule, GlobalCacheModule, RedisModule],
+  imports: [ConfigModule, DatabaseModule, GlobalCacheModule, RedisModule, AdminModule, AuthModule, RefreshTokenModule],
   providers: [
     CustomConfigService,
     DiscordNotificationService,
