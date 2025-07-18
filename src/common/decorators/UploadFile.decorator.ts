@@ -6,9 +6,17 @@ import {
   UploadedFiles,
 } from '@nestjs/common'
 
-export function UploadedImage({
+// Generic file type pattern that supports all our file types
+const ALL_SUPPORTED_FILE_TYPES =
+  /image\/(jpeg|png|gif|webp)|application\/(pdf|msword|vnd\.openxmlformats-officedocument\.wordprocessingml\.document|octet-stream)|text\/plain/
+
+// Use the highest limit from our validation services (150MB for design assets)
+const DEFAULT_MAX_SIZE = 150 * 1024 * 1024 // 150MB
+
+// Single generic decorator for file uploads
+export function UploadedSupportedFile({
   required = true,
-  maxSize = 1024 * 1024 * 5,
+  maxSize = DEFAULT_MAX_SIZE,
 }: { required?: boolean; maxSize?: number } = {}) {
   return UploadedFile(
     new ParseFilePipe({
@@ -16,16 +24,17 @@ export function UploadedImage({
       validators: [
         new MaxFileSizeValidator({ maxSize }),
         new FileTypeValidator({
-          fileType: /image\/(png|jpg|jpeg)/,
+          fileType: ALL_SUPPORTED_FILE_TYPES,
         }),
       ],
     }),
   )
 }
 
-export function UploadedImages({
+// Multiple files version
+export function UploadedSupportedFiles({
   required = true,
-  maxSize = 1024 * 1024 * 5,
+  maxSize = DEFAULT_MAX_SIZE,
 }: { maxSize?: number; required?: boolean } = {}) {
   return UploadedFiles(
     new ParseFilePipe({
@@ -33,25 +42,7 @@ export function UploadedImages({
       validators: [
         new MaxFileSizeValidator({ maxSize }),
         new FileTypeValidator({
-          fileType: /image\/(png|jpg|jpeg|webp)/,
-        }),
-      ],
-    }),
-  )
-}
-
-export function UploadedExcel({
-  required = true,
-  maxSize = 1024 * 1024 * 5,
-}: { required?: boolean; maxSize?: number } = {}) {
-  return UploadedFile(
-    new ParseFilePipe({
-      fileIsRequired: required,
-      validators: [
-        new MaxFileSizeValidator({ maxSize }),
-        new FileTypeValidator({
-          fileType:
-            /application\/vnd.oasis.opendocument.spreadsheet|application\/vnd.openxmlformats-officedocument.spreadsheetml.sheet/,
+          fileType: ALL_SUPPORTED_FILE_TYPES,
         }),
       ],
     }),
