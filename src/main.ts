@@ -71,7 +71,7 @@ async function bootstrap() {
   // Setup Swagger documentation (only in dev mode)
   if (configService.isDev()) {
     const swaggerOptions = {
-      customSiteTitle: 'Srena Delivery API Documentation',
+      customSiteTitle: 'Krakenz Delivery API Documentation',
       customCss: `
         .topbar { display: none; }
         .swagger-ui .info { margin: 20px 0; }
