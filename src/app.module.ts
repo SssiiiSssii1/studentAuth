@@ -4,12 +4,20 @@ import { GlobalExceptionFilter } from '@common/filters'
 import { CustomCacheInterceptor } from '@common/interceptors'
 import { DiscordNotificationService, RedisModule } from '@common/services'
 import { DatabaseModule } from '@database/db.module'
+import { EnumsModule } from '@modules/enums/enums.module'
 import { ProgramManagementModule } from '@modules/program-management/program-management.module'
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
 
 @Module({
-  imports: [ConfigModule, DatabaseModule, GlobalCacheModule, RedisModule, ProgramManagementModule],
+  imports: [
+    ConfigModule,
+    DatabaseModule,
+    GlobalCacheModule,
+    RedisModule,
+    ProgramManagementModule,
+    EnumsModule,
+  ],
   providers: [
     CustomConfigService,
     DiscordNotificationService,
