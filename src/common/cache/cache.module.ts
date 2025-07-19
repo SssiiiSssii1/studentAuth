@@ -7,11 +7,30 @@ import { CustomConfigService } from '../config/config.service'
 
 const cacheModule = CacheModule.registerAsync<RedisClientOptions>({
     imports: [ConfigModule],
-    useFactory: (configService: CustomConfigService) => ({
-        url: configService.getRedisUrl(),
-        connectTimeout: false,
-        store: redisStore,
-    }),
+    useFactory: async (configService: CustomConfigService) => {
+        const url = configService.getRedisUrl()
+
+        const isLocal =
+            url.includes('localhost') ||
+            url.includes('127.0.0.1') ||
+            url.includes('0.0.0.0')
+
+        const store = await redisStore({
+            url,
+            ...(isLocal
+                ? {}
+                : {
+                    socket: {
+                        tls: true,
+                        rejectUnauthorized: false,
+                    },
+                }),
+        })
+
+        return {
+            store,
+        }
+    },
     inject: [CustomConfigService],
 })
 
