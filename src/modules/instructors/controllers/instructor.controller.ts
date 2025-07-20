@@ -1,22 +1,29 @@
-import { FilterQuery, Paginate } from '@common/decorators'
-import { Pagination } from '@common/dtos'
 import {
   Body,
+  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
-  HttpStatus,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
+  Query,
+  UseInterceptors,
 } from '@nestjs/common'
 import {
+  ApiBearerAuth,
   ApiBody,
   ApiOperation,
-  ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger'
+import { FindOptionsWhere } from 'typeorm'
+import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
+import { Paginate } from '../../../common/decorators/paginate'
+import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
+import { Pagination } from '../../../common/dtos'
+import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
 import {
   CreateInstructorDto,
   InstructorFilterDto,
@@ -25,111 +32,103 @@ import {
 import { InstructorEntity } from '../entities/instructor.entity'
 import { InstructorService } from '../services/instructor.service'
 
-@ApiTags('Instructors')
+@ApiTags('instructors')
+@ApiBearerAuth()
+@UseInterceptors(ClassSerializerInterceptor)
 @Controller('instructors')
 export class InstructorController {
   constructor(private readonly instructorService: InstructorService) { }
+
+  @Get()
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(30 * 60 * 1000) // 30 minutes
+  @ApiOperation({
+    summary: 'Get all instructors with pagination and filtering',
+  })
+  @ApiResponse({
+    status: 200,
+    type: InstructorEntity,
+    isArray: true,
+    description: 'List of instructors',
+  })
+  @SwaggerDocumentationPaginationQuery()
+  async findAllInstructors(
+    @Paginate() pagination: Pagination,
+    @Query() filter: InstructorFilterDto,
+  ) {
+    return this.instructorService.findFilteredInstructors(filter, pagination)
+  }
+
+  @Get(':id')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(60 * 60 * 1000) // 1 hour
+  @ApiOperation({ summary: 'Get instructor by id' })
+  @ApiResponse({
+    status: 200,
+    type: InstructorEntity,
+    description: 'The found instructor',
+  })
+  @ApiResponse({ status: 404, description: 'Instructor not found' })
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.instructorService.findOneBy({ id })
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new instructor' })
   @ApiBody({ type: CreateInstructorDto })
   @ApiResponse({
-    status: HttpStatus.CREATED,
+    status: 201,
     description: 'Instructor created successfully',
     type: InstructorEntity,
   })
   async createInstructor(
     @Body() createDto: CreateInstructorDto,
   ): Promise<InstructorEntity> {
-    return await this.instructorService.createInstructor(createDto)
-  }
-
-  @Get()
-  @ApiOperation({ summary: 'Get all instructors with pagination and filtering' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructors retrieved successfully',
-    type: [InstructorEntity],
-  })
-  async getAllInstructors(
-    @FilterQuery() filter: InstructorFilterDto,
-    @Paginate() pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: InstructorEntity[] }> {
-    return await this.instructorService.findFilteredInstructors(filter, pagination)
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get instructor by ID' })
-  @ApiParam({ name: 'id', description: 'Instructor ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructor retrieved successfully',
-    type: InstructorEntity,
-  })
-  async getInstructorById(@Param('id') id: string): Promise<InstructorEntity> {
-    return await this.instructorService.findOneBy({ id })
-  }
-
-  @Get('search/name/:name')
-  @ApiOperation({ summary: 'Search instructors by name' })
-  @ApiParam({ name: 'name', description: 'Instructor name to search' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructors found successfully',
-    type: [InstructorEntity],
-  })
-  async searchInstructorsByName(@Param('name') name: string): Promise<InstructorEntity[]> {
-    return await this.instructorService.findInstructorsByName(name)
-  }
-
-  @Get('search/email/:email')
-  @ApiOperation({ summary: 'Search instructors by email' })
-  @ApiParam({ name: 'email', description: 'Instructor email to search' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructors found successfully',
-    type: [InstructorEntity],
-  })
-  async searchInstructorsByEmail(@Param('email') email: string): Promise<InstructorEntity[]> {
-    return await this.instructorService.findInstructorsByEmail(email)
-  }
-
-  @Get('email/:email')
-  @ApiOperation({ summary: 'Get instructor by email' })
-  @ApiParam({ name: 'email', description: 'Instructor email' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructor retrieved successfully',
-    type: InstructorEntity,
-  })
-  async getInstructorByEmail(@Param('email') email: string): Promise<InstructorEntity | null> {
-    return await this.instructorService.findInstructorByEmail(email)
+    return this.instructorService.createInstructor(createDto)
   }
 
   @Put(':id')
-  @ApiOperation({ summary: 'Update instructor by ID' })
-  @ApiParam({ name: 'id', description: 'Instructor ID' })
-  @ApiBody({ type: UpdateInstructorDto })
+  @ApiOperation({ summary: 'Update instructor' })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructor updated successfully',
+    status: 200,
     type: InstructorEntity,
+    description: 'The instructor has been successfully updated.',
   })
+  @ApiResponse({ status: 404, description: 'Instructor not found' })
+  @ApiBody({ type: UpdateInstructorDto })
   async updateInstructor(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateInstructorDto,
-  ): Promise<InstructorEntity> {
-    return await this.instructorService.updateInstructor(id, updateDto)
+  ) {
+    return this.instructorService.updateInstructor(id, updateDto)
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete instructor by ID' })
-  @ApiParam({ name: 'id', description: 'Instructor ID' })
+  @ApiOperation({ summary: 'Delete instructor' })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructor deleted successfully',
+    status: 200,
+    description: 'The instructor has been successfully deleted.',
   })
-  async deleteInstructor(@Param('id') id: string): Promise<void> {
-    await this.instructorService.softDeleteBy({ id })
+  @ApiResponse({ status: 404, description: 'Instructor not found' })
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    const conditions: FindOptionsWhere<InstructorEntity> = {
+      id,
+    } as FindOptionsWhere<InstructorEntity>
+    return this.instructorService.softDeleteBy(conditions)
   }
-} 
+
+  @Get('search/name/:name')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(15 * 60 * 1000) // 15 minutes
+  @ApiOperation({ summary: 'Search instructors by name' })
+  @ApiResponse({
+    status: 200,
+    description: 'Instructors found successfully',
+    type: [InstructorEntity],
+  })
+  async searchInstructorsByName(
+    @Param('name') name: string,
+  ): Promise<InstructorEntity[]> {
+    return this.instructorService.findInstructorsByName(name)
+  }
+}
