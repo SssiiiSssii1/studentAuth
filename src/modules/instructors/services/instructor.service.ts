@@ -1,7 +1,7 @@
-import { AbstractService } from '@common/abstract'
-import { Pagination } from '@common/dtos'
-import { Injectable, Logger } from '@nestjs/common'
-import { FindManyOptions, Like } from 'typeorm'
+import { ConflictException, Injectable, Logger } from '@nestjs/common'
+import { Like } from 'typeorm'
+import { AbstractService } from '../../../common/abstract/abstract.service'
+import { Pagination } from '../../../common/dtos/pagination.dto'
 import {
   CreateInstructorDto,
   InstructorFilterDto,
@@ -18,7 +18,9 @@ export class InstructorService extends AbstractService<InstructorEntity> {
     super(instructorRepository)
   }
 
-  async createInstructor(createDto: CreateInstructorDto): Promise<InstructorEntity> {
+  async createInstructor(
+    createDto: CreateInstructorDto,
+  ): Promise<InstructorEntity> {
     await this.validateUniqueEmail(createDto.email)
     return await this.create(createDto)
   }
@@ -41,7 +43,7 @@ export class InstructorService extends AbstractService<InstructorEntity> {
     filter: InstructorFilterDto,
     pagination: Pagination,
   ): Promise<{ totalCount: number; pages: number; items: InstructorEntity[] }> {
-    const whereClause = this.buildWhereClause(filter)
+    const whereClause = filter.toWhereClause()
     return await this.findAllWithPagination(whereClause, [], pagination)
   }
 
@@ -57,27 +59,14 @@ export class InstructorService extends AbstractService<InstructorEntity> {
     return await this.instructorRepository.findOneBy({ email })
   }
 
-  private buildWhereClause(
-    filter: InstructorFilterDto,
-  ): FindManyOptions<InstructorEntity>['where'] {
-    const baseWhere = filter.toWhereClause()
-    const instructorWhere: any = { ...baseWhere }
-
-    if (filter.name_search) {
-      instructorWhere.name = Like(`%${filter.name_search}%`)
-    }
-
-    if (filter.email_search) {
-      instructorWhere.email = Like(`%${filter.email_search}%`)
-    }
-
-    return instructorWhere
-  }
-
   private async validateUniqueEmail(email: string): Promise<void> {
-    const existingInstructor = await this.instructorRepository.findOneBy({ email })
+    const existingInstructor = await this.instructorRepository.findOneBy({
+      email,
+    })
     if (existingInstructor) {
-      throw new Error(`Instructor with email '${email}' already exists`)
+      throw new ConflictException(
+        `Instructor with email '${email}' already exists`,
+      )
     }
   }
-} 
+}
