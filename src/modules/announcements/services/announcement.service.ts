@@ -1,8 +1,13 @@
-import { AbstractService } from '@common/abstract'
-import { Pagination } from '@common/dtos'
-import { AnnouncementVisibility } from '@common/enums'
-import { Injectable, Logger } from '@nestjs/common'
-import { FindManyOptions, Like } from 'typeorm'
+import {
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common'
+import { Like } from 'typeorm'
+import { AbstractService } from '../../../common/abstract/abstract.service'
+import { Pagination } from '../../../common/dtos/pagination.dto'
+import { AnnouncementVisibility } from '../../../common/enums'
 import { ScheduledProgramRepository } from '../../scheduled-programs/repositories/scheduled-program.repository'
 import {
   AnnouncementFilterDto,
@@ -23,7 +28,9 @@ export class AnnouncementService extends AbstractService<AnnouncementEntity> {
     super(announcementRepository)
   }
 
-  async createAnnouncement(createDto: CreateAnnouncementDto): Promise<AnnouncementEntity> {
+  async createAnnouncement(
+    createDto: CreateAnnouncementDto,
+  ): Promise<AnnouncementEntity> {
     await this.validateScheduledProgramExists(createDto.scheduled_program_id)
     await this.validateUniqueScheduledProgram(createDto.scheduled_program_id)
 
@@ -46,9 +53,17 @@ export class AnnouncementService extends AbstractService<AnnouncementEntity> {
   async findFilteredAnnouncements(
     filter: AnnouncementFilterDto,
     pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: AnnouncementEntity[] }> {
-    const whereClause = this.buildWhereClause(filter)
-    return await this.findAllWithPagination(whereClause, ['scheduled_program'], pagination)
+  ): Promise<{
+    totalCount: number
+    pages: number
+    items: AnnouncementEntity[]
+  }> {
+    const whereClause = filter.toWhereClause()
+    return await this.findAllWithPagination(
+      whereClause,
+      ['scheduled_program'],
+      pagination,
+    )
   }
 
   async findAnnouncementsByVisibility(
@@ -90,60 +105,45 @@ export class AnnouncementService extends AbstractService<AnnouncementEntity> {
     return await this.announcementRepository.save(announcement)
   }
 
-  async findAnnouncementsByTitleSearch(title: string): Promise<AnnouncementEntity[]> {
-    return await this.findMany({ title: Like(`%${title}%`) }, ['scheduled_program'])
+  async findAnnouncementsByTitleSearch(
+    title: string,
+  ): Promise<AnnouncementEntity[]> {
+    return await this.findMany({ title: Like(`%${title}%`) }, [
+      'scheduled_program',
+    ])
   }
 
-  async findAnnouncementsByMessageSearch(message: string): Promise<AnnouncementEntity[]> {
-    return await this.findMany({ message: Like(`%${message}%`) }, ['scheduled_program'])
+  async findAnnouncementsByMessageSearch(
+    message: string,
+  ): Promise<AnnouncementEntity[]> {
+    return await this.findMany({ message: Like(`%${message}%`) }, [
+      'scheduled_program',
+    ])
   }
 
-  private buildWhereClause(
-    filter: AnnouncementFilterDto,
-  ): FindManyOptions<AnnouncementEntity>['where'] {
-    const baseWhere = filter.toWhereClause()
-    const announcementWhere: any = { ...baseWhere }
-
-    if (filter.title_search) {
-      announcementWhere.title = Like(`%${filter.title_search}%`)
-    }
-
-    if (filter.message_search) {
-      announcementWhere.message = Like(`%${filter.message_search}%`)
-    }
-
-    if (filter.visibility) {
-      announcementWhere.visibility = filter.visibility
-    }
-
-    if (filter.is_active !== undefined) {
-      announcementWhere.is_active = filter.is_active
-    }
-
-    if (filter.scheduled_program_id) {
-      announcementWhere.scheduled_program_id = filter.scheduled_program_id
-    }
-
-    return announcementWhere
-  }
-
-  private async validateScheduledProgramExists(scheduledProgramId: string): Promise<void> {
+  private async validateScheduledProgramExists(
+    scheduledProgramId: string,
+  ): Promise<void> {
     const scheduledProgram = await this.scheduledProgramRepository.findOneBy({
       id: scheduledProgramId,
     })
     if (!scheduledProgram) {
-      throw new Error(`Scheduled program with ID ${scheduledProgramId} not found`)
+      throw new NotFoundException(
+        `Scheduled program with ID ${scheduledProgramId} not found`,
+      )
     }
   }
 
-  private async validateUniqueScheduledProgram(scheduledProgramId: string): Promise<void> {
+  private async validateUniqueScheduledProgram(
+    scheduledProgramId: string,
+  ): Promise<void> {
     const existingAnnouncement = await this.announcementRepository.findOneBy({
       scheduled_program_id: scheduledProgramId,
     })
     if (existingAnnouncement) {
-      throw new Error(
+      throw new ConflictException(
         `An announcement already exists for scheduled program ${scheduledProgramId}`,
       )
     }
   }
-} 
+}
