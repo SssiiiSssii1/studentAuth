@@ -1,23 +1,30 @@
-import { FilterQuery, Paginate } from '@common/decorators'
-import { Pagination } from '@common/dtos'
-import { AnnouncementVisibility } from '@common/enums'
 import {
   Body,
+  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
-  HttpStatus,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
+  Query,
+  UseInterceptors,
 } from '@nestjs/common'
 import {
+  ApiBearerAuth,
   ApiBody,
   ApiOperation,
-  ApiParam,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger'
+import { FindOptionsWhere } from 'typeorm'
+import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
+import { Paginate } from '../../../common/decorators/paginate'
+import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
+import { Pagination } from '../../../common/dtos'
+import { AnnouncementVisibility } from '../../../common/enums'
+import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
 import {
   AnnouncementFilterDto,
   CreateAnnouncementDto,
@@ -26,177 +33,123 @@ import {
 import { AnnouncementEntity } from '../entities/announcement.entity'
 import { AnnouncementService } from '../services/announcement.service'
 
-@ApiTags('Announcements')
+@ApiTags('announcements')
+@ApiBearerAuth()
+@UseInterceptors(ClassSerializerInterceptor)
 @Controller('announcements')
 export class AnnouncementController {
   constructor(private readonly announcementService: AnnouncementService) { }
+
+  @Get()
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(15 * 60 * 1000) // 15 minutes
+  @ApiOperation({
+    summary: 'Get all announcements with pagination and filtering',
+  })
+  @ApiResponse({
+    status: 200,
+    type: AnnouncementEntity,
+    isArray: true,
+    description: 'List of announcements',
+  })
+  @SwaggerDocumentationPaginationQuery()
+  async findAllAnnouncements(
+    @Paginate() pagination: Pagination,
+    @Query() filter: AnnouncementFilterDto,
+  ) {
+    return this.announcementService.findFilteredAnnouncements(
+      filter,
+      pagination,
+    )
+  }
+
+  @Get(':id')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(30 * 60 * 1000) // 30 minutes
+  @ApiOperation({ summary: 'Get announcement by id' })
+  @ApiResponse({
+    status: 200,
+    type: AnnouncementEntity,
+    description: 'The found announcement',
+  })
+  @ApiResponse({ status: 404, description: 'Announcement not found' })
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.announcementService.findOneBy({ id })
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new announcement' })
   @ApiBody({ type: CreateAnnouncementDto })
   @ApiResponse({
-    status: HttpStatus.CREATED,
+    status: 201,
     description: 'Announcement created successfully',
     type: AnnouncementEntity,
   })
   async createAnnouncement(
     @Body() createDto: CreateAnnouncementDto,
   ): Promise<AnnouncementEntity> {
-    return await this.announcementService.createAnnouncement(createDto)
+    return this.announcementService.createAnnouncement(createDto)
   }
 
-  @Get()
-  @ApiOperation({ summary: 'Get all announcements with pagination and filtering' })
+  @Put(':id')
+  @ApiOperation({ summary: 'Update announcement' })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcements retrieved successfully',
-    type: [AnnouncementEntity],
-  })
-  async getAllAnnouncements(
-    @FilterQuery() filter: AnnouncementFilterDto,
-    @Paginate() pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: AnnouncementEntity[] }> {
-    return await this.announcementService.findFilteredAnnouncements(filter, pagination)
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get announcement by ID' })
-  @ApiParam({ name: 'id', description: 'Announcement ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcement retrieved successfully',
+    status: 200,
     type: AnnouncementEntity,
+    description: 'The announcement has been successfully updated.',
   })
-  async getAnnouncementById(@Param('id') id: string): Promise<AnnouncementEntity> {
-    return await this.announcementService.findOneBy({ id })
+  @ApiResponse({ status: 404, description: 'Announcement not found' })
+  @ApiBody({ type: UpdateAnnouncementDto })
+  async updateAnnouncement(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() updateDto: UpdateAnnouncementDto,
+  ) {
+    return this.announcementService.updateAnnouncement(id, updateDto)
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete announcement' })
+  @ApiResponse({
+    status: 200,
+    description: 'The announcement has been successfully deleted.',
+  })
+  @ApiResponse({ status: 404, description: 'Announcement not found' })
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    const conditions: FindOptionsWhere<AnnouncementEntity> = {
+      id,
+    } as FindOptionsWhere<AnnouncementEntity>
+    return this.announcementService.softDeleteBy(conditions)
   }
 
   @Get('visibility/:visibility')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(15 * 60 * 1000) // 15 minutes
   @ApiOperation({ summary: 'Get announcements by visibility' })
-  @ApiParam({
-    name: 'visibility',
-    description: 'Announcement visibility',
-    enum: AnnouncementVisibility,
-  })
   @ApiResponse({
-    status: HttpStatus.OK,
+    status: 200,
     description: 'Announcements retrieved successfully',
     type: [AnnouncementEntity],
   })
   async getAnnouncementsByVisibility(
     @Param('visibility') visibility: AnnouncementVisibility,
   ): Promise<AnnouncementEntity[]> {
-    return await this.announcementService.findAnnouncementsByVisibility(visibility)
+    return this.announcementService.findAnnouncementsByVisibility(visibility)
   }
 
-  @Get('active/all')
-  @ApiOperation({ summary: 'Get all active announcements' })
+  @Get('scheduled-program/:scheduledProgramId')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(15 * 60 * 1000) // 15 minutes
+  @ApiOperation({ summary: 'Get announcements by scheduled program ID' })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Active announcements retrieved successfully',
+    status: 200,
+    description: 'Announcements retrieved successfully',
     type: [AnnouncementEntity],
   })
-  async getActiveAnnouncements(): Promise<AnnouncementEntity[]> {
-    return await this.announcementService.findActiveAnnouncements()
-  }
-
-  @Get('public/active')
-  @ApiOperation({ summary: 'Get public active announcements' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Public active announcements retrieved successfully',
-    type: [AnnouncementEntity],
-  })
-  async getPublicActiveAnnouncements(): Promise<AnnouncementEntity[]> {
-    return await this.announcementService.findPublicActiveAnnouncements()
-  }
-
-  @Get('program/:programId')
-  @ApiOperation({ summary: 'Get announcement by scheduled program ID' })
-  @ApiParam({ name: 'programId', description: 'Scheduled program ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcement retrieved successfully',
-    type: AnnouncementEntity,
-  })
-  async getAnnouncementByScheduledProgram(
-    @Param('programId') programId: string,
+  async getAnnouncementsByScheduledProgram(
+    @Param('scheduledProgramId', ParseUUIDPipe) scheduledProgramId: string,
   ): Promise<AnnouncementEntity | null> {
-    return await this.announcementService.findAnnouncementsByScheduledProgram(programId)
+    return this.announcementService.findAnnouncementsByScheduledProgram(
+      scheduledProgramId,
+    )
   }
-
-  @Get('search/title/:title')
-  @ApiOperation({ summary: 'Search announcements by title' })
-  @ApiParam({ name: 'title', description: 'Title to search for' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcements found successfully',
-    type: [AnnouncementEntity],
-  })
-  async searchAnnouncementsByTitle(@Param('title') title: string): Promise<AnnouncementEntity[]> {
-    return await this.announcementService.findAnnouncementsByTitleSearch(title)
-  }
-
-  @Get('search/message/:message')
-  @ApiOperation({ summary: 'Search announcements by message content' })
-  @ApiParam({ name: 'message', description: 'Message content to search for' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcements found successfully',
-    type: [AnnouncementEntity],
-  })
-  async searchAnnouncementsByMessage(@Param('message') message: string): Promise<AnnouncementEntity[]> {
-    return await this.announcementService.findAnnouncementsByMessageSearch(message)
-  }
-
-  @Put(':id')
-  @ApiOperation({ summary: 'Update announcement by ID' })
-  @ApiParam({ name: 'id', description: 'Announcement ID' })
-  @ApiBody({ type: UpdateAnnouncementDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcement updated successfully',
-    type: AnnouncementEntity,
-  })
-  async updateAnnouncement(
-    @Param('id') id: string,
-    @Body() updateDto: UpdateAnnouncementDto,
-  ): Promise<AnnouncementEntity> {
-    return await this.announcementService.updateAnnouncement(id, updateDto)
-  }
-
-  @Put(':id/activate')
-  @ApiOperation({ summary: 'Activate announcement' })
-  @ApiParam({ name: 'id', description: 'Announcement ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcement activated successfully',
-    type: AnnouncementEntity,
-  })
-  async activateAnnouncement(@Param('id') id: string): Promise<AnnouncementEntity> {
-    return await this.announcementService.activateAnnouncement(id)
-  }
-
-  @Put(':id/deactivate')
-  @ApiOperation({ summary: 'Deactivate announcement' })
-  @ApiParam({ name: 'id', description: 'Announcement ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcement deactivated successfully',
-    type: AnnouncementEntity,
-  })
-  async deactivateAnnouncement(@Param('id') id: string): Promise<AnnouncementEntity> {
-    return await this.announcementService.deactivateAnnouncement(id)
-  }
-
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete announcement by ID' })
-  @ApiParam({ name: 'id', description: 'Announcement ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Announcement deleted successfully',
-  })
-  async deleteAnnouncement(@Param('id') id: string): Promise<void> {
-    await this.announcementService.softDeleteBy({ id })
-  }
-} 
+}
