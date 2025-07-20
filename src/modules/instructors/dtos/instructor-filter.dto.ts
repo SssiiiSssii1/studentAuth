@@ -1,19 +1,21 @@
-import { AbstractFilter } from '@common/abstract'
-import { ApiPropertyOptional } from '@nestjs/swagger'
+import { ApiProperty } from '@nestjs/swagger'
 import { IsOptional, IsString } from 'class-validator'
+import { FindManyOptions, Like } from 'typeorm'
+import { AbstractFilter } from '../../../common/abstract/abstract.filter'
+import { InstructorEntity } from '../entities/instructor.entity'
 
-export class InstructorFilterDto extends AbstractFilter<any> {
-  @ApiPropertyOptional({
-    example: 'John',
+export class InstructorFilterDto extends AbstractFilter<InstructorEntity> {
+  @ApiProperty({
     description: 'Search in instructor name',
+    required: false,
   })
   @IsOptional()
   @IsString()
   name_search?: string
 
-  @ApiPropertyOptional({
-    example: 'john.smith@example.com',
+  @ApiProperty({
     description: 'Search in instructor email',
+    required: false,
   })
   @IsOptional()
   @IsString()
@@ -23,4 +25,18 @@ export class InstructorFilterDto extends AbstractFilter<any> {
     super(partial)
     Object.assign(this, partial)
   }
-} 
+
+  override toWhereClause(): FindManyOptions<InstructorEntity>['where'] {
+    let where = super.toWhereClause() || {}
+
+    if (this.name_search) {
+      where = { ...where, name: Like(`%${this.name_search}%`) }
+    }
+
+    if (this.email_search) {
+      where = { ...where, email: Like(`%${this.email_search}%`) }
+    }
+
+    return where
+  }
+}
