@@ -7,6 +7,7 @@ import { ScheduledSessionsModule } from '../scheduled-sessions/scheduled-session
 import { SessionMaterialsModule } from '../session-materials/session-materials.module'
 import { SessionsModule } from '../sessions/sessions.module'
 import { TagsModule } from '../tags/tags.module'
+import { UploadsModule } from '../uploads/uploads.module'
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { TagsModule } from '../tags/tags.module'
     ScheduledProgramsModule,
     ScheduledSessionsModule,
     AnnouncementsModule,
+    UploadsModule,
   ],
   exports: [
     TagsModule,
@@ -28,6 +30,7 @@ import { TagsModule } from '../tags/tags.module'
     ScheduledProgramsModule,
     ScheduledSessionsModule,
     AnnouncementsModule,
+    UploadsModule,
   ],
 })
 export class ProgramManagementModule { }
