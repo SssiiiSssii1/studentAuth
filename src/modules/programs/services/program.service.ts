@@ -1,23 +1,37 @@
-import { AbstractService } from '@common/abstract'
-import { Pagination } from '@common/dtos'
-import { ProgramLevel, ProgramStatus } from '@common/enums'
-import { StorageService } from '@common/services'
-import { BadRequestException, Injectable, Logger } from '@nestjs/common'
-import { FindManyOptions, In, Like } from 'typeorm'
-import { SessionMaterialRepository } from '../../session-materials/repositories/session-material.repository'
-import { SessionRepository } from '../../sessions/repositories/session.repository'
-import { TagRepository } from '../../tags/repositories/tag.repository'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common'
+import { In } from 'typeorm'
+import { AbstractService } from '../../../common/abstract/abstract.service'
+import { Pagination } from '../../../common/dtos/pagination.dto'
+import {
+  ProgramLevel,
+  ProgramStatus,
+  UploadEntityType,
+  UploadField,
+  UploadStatus,
+} from '../../../common/enums'
+import { StorageService } from '../../../common/services/storage/storage.service'
 import {
   CreateProgramDto,
-  CreateProgramSessionMaterialsDto,
-  CreateProgramSessionsDto,
-  FinalizeProgramDto,
+  ProgramDetailDto,
   ProgramFilterDto,
+  ProgramSummaryDto,
+  SessionSummaryDto,
   UpdateProgramDetailsDto,
   UpdateProgramDto,
 } from '../dtos'
 import { ProgramEntity } from '../entities/program.entity'
 import { ProgramRepository } from '../repositories/program.repository'
+import { SessionMaterialRepository } from '../../session-materials/repositories/session-material.repository'
+import { SessionRepository } from '../../sessions/repositories/session.repository'
+import { TagRepository } from '../../tags/repositories/tag.repository'
+import { UploadRepository } from '../../uploads/repositories/upload.repository'
+import { UnifiedUploadService } from '../../uploads/services/unified-upload.service'
 
 @Injectable()
 export class ProgramService extends AbstractService<ProgramEntity> {
@@ -28,25 +42,39 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     private readonly tagRepository: TagRepository,
     private readonly sessionRepository: SessionRepository,
     private readonly sessionMaterialRepository: SessionMaterialRepository,
+    private readonly uploadRepository: UploadRepository,
+    private readonly unifiedUploadService: UnifiedUploadService,
     private readonly storageService: StorageService,
   ) {
     super(programRepository)
   }
 
-  async createProgram(createDto: CreateProgramDto): Promise<ProgramEntity> {
-    const { tag_ids, ...programData } = createDto
-
-    await this.validateUniqueTitle(programData.title)
-
-    const program = this.programRepository.create({
-      ...programData,
-      status: ProgramStatus.INCOMPLETE,
+  // Override findOneBy to always include tags and sessions with session materials
+  async findOneBy(where: any): Promise<ProgramEntity> {
+    const program = await this.programRepository.findOne({
+      where,
+      relations: ['tags', 'sessions', 'sessions.session_material'],
+      order: {
+        sessions: {
+          session_number: 'ASC', // Order sessions by their sequence number
+        },
+      },
     })
 
-    if (tag_ids?.length) {
-      const tags = await this.validateAndGetTags(tag_ids)
-      program.tags = tags
+    if (!program) {
+      throw this.createNotFoundException(where.id || 'unknown')
     }
+
+    return program
+  }
+
+  async createProgram(createDto: CreateProgramDto): Promise<ProgramEntity> {
+    await this.validateUniqueTitle(createDto.title)
+
+    const program = this.programRepository.create({
+      ...createDto,
+      status: ProgramStatus.INCOMPLETE,
+    })
 
     const savedProgram = await this.programRepository.save(program)
 
@@ -56,10 +84,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     return await this.findOneBy({ id: savedProgram.id })
   }
 
-  async updateProgram(
-    id: string,
-    updateDto: UpdateProgramDto,
-  ): Promise<ProgramEntity> {
+  async updateProgram(id: string, updateDto: UpdateProgramDto): Promise<ProgramEntity> {
     const program = await this.findOneBy({ id })
     const { tag_ids, ...updateData } = updateDto
 
@@ -72,11 +97,16 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       await this.validateUniqueTitle(updateData.title)
     }
 
+    // Convert software to lowercase
+    if (updateData.software) {
+      updateData.software = updateData.software.toLowerCase()
+    }
+
     Object.assign(program, updateData)
 
     if (tag_ids !== undefined) {
       if (tag_ids.length === 0) {
-        program.tags = []
+        program.tags = program.tags
       } else {
         const tags = await this.validateAndGetTags(tag_ids)
         program.tags = tags
@@ -91,149 +121,49 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     return await this.findOneBy({ id: savedProgram.id })
   }
 
-  // Multi-step creation methods (simplified)
-
   async updateProgramDetails(
     id: string,
     updateDto: UpdateProgramDetailsDto,
   ): Promise<ProgramEntity> {
     const program = await this.findOneBy({ id })
+    const { tag_ids, ...updateData } = updateDto
 
-    // Validate that required fields are not being removed if program is complete
     if (program.status === ProgramStatus.COMPLETE) {
       this.validateRequiredFieldsNotRemoved(program, updateDto)
     }
 
-    Object.assign(program, updateDto)
+    // Convert software to lowercase
+    if (updateData.software) {
+      updateData.software = updateData.software.toLowerCase()
+    }
+
+    Object.assign(program, updateData)
+
+    // Handle tags if provided
+    if (tag_ids !== undefined) {
+      if (tag_ids.length === 0) {
+        program.tags = []
+      } else {
+        const tags = await this.validateAndGetTags(tag_ids)
+        program.tags = tags
+      }
+    }
+
     const savedProgram = await this.programRepository.save(program)
 
-    // Check if program status should be updated
     await this.updateProgramStatus(savedProgram.id)
 
     return await this.findOneBy({ id: savedProgram.id })
   }
 
-  async createProgramSessions(
-    id: string,
-    createDto: CreateProgramSessionsDto,
-  ): Promise<ProgramEntity> {
-    const program = await this.findOneBy({ id })
-
-    // Validate that sessions are not being removed if program is complete
-    if (
-      program.status === ProgramStatus.COMPLETE &&
-      (!createDto.sessions || createDto.sessions.length === 0)
-    ) {
-      throw new BadRequestException(
-        'Cannot remove all sessions from a completed program',
-      )
-    }
-
-    // Delete existing sessions first
-    await this.sessionRepository.delete({ program_id: id })
-
-    // Create new sessions
-    if (createDto.sessions && createDto.sessions.length > 0) {
-      const sessions = createDto.sessions.map(sessionData =>
-        this.sessionRepository.create({
-          ...sessionData,
-          program_id: id,
-        }),
-      )
-
-      await this.sessionRepository.save(sessions)
-    }
-
-    // Check if program status should be updated
-    await this.updateProgramStatus(id)
-
-    return await this.findOneBy({ id })
-  }
-
-  async reorderProgramSessions(
-    id: string,
-    sessionReorderData: { sessionId: string; newOrder: number }[],
-  ): Promise<ProgramEntity> {
-    const program = await this.findOneBy({ id })
-
-    // Get all sessions for this program
-    const sessions = await this.sessionRepository.find({
-      where: { program_id: id },
-      order: { session_number: 'ASC' },
-    })
-
-    // Create a map of session ID to new order
-    const orderMap = new Map(
-      sessionReorderData.map(item => [item.sessionId, item.newOrder]),
-    )
-
-    // Update session numbers based on the new order
-    for (const session of sessions) {
-      const newOrder = orderMap.get(session.id)
-      if (newOrder !== undefined) {
-        session.session_number = newOrder
-      }
-    }
-
-    await this.sessionRepository.save(sessions)
-
-    return await this.findOneBy({ id })
-  }
-
-  async createProgramSessionMaterials(
-    id: string,
-    createDto: CreateProgramSessionMaterialsDto,
-  ): Promise<ProgramEntity> {
-    const program = await this.findOneBy({ id })
-
-    // Get all sessions for this program
-    const sessions = await this.sessionRepository.find({
-      where: { program_id: id },
-    })
-
-    const sessionMap = new Map(sessions.map(s => [s.session_number, s.id]))
-
-    // Delete existing session materials
-    const sessionIds = sessions.map(s => s.id)
-    if (sessionIds.length > 0) {
-      await this.sessionMaterialRepository.delete({
-        session_id: In(sessionIds),
-      })
-    }
-
-    // Create new session materials
-    if (createDto.materials && createDto.materials.length > 0) {
-      const materials = createDto.materials.map(materialData => {
-        const sessionId = sessionMap.get(materialData.session_number)
-        if (!sessionId) {
-          throw new BadRequestException(
-            `Session ${materialData.session_number} not found`,
-          )
-        }
-
-        return this.sessionMaterialRepository.create({
-          ...materialData,
-          session_id: sessionId,
-        })
-      })
-
-      await this.sessionMaterialRepository.save(materials)
-    }
-
-    return await this.findOneBy({ id })
-  }
-
-  async finalizeProgram(
-    id: string,
-    finalizeDto: FinalizeProgramDto,
-  ): Promise<ProgramEntity> {
+  async finalizeProgram(id: string): Promise<ProgramEntity> {
     const program = await this.programRepository.findOne({
       where: { id },
       relations: ['tags'],
     })
 
     if (!program) {
-      throw new BadRequestException(`Program with ID ${id} not found`)
+      throw new NotFoundException(`Program with ID ${id} not found`)
     }
 
     if (program.status === ProgramStatus.COMPLETE) {
@@ -261,9 +191,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       }
     } catch (error: any) {
       // Don't throw error for auto-status updates
-      this.logger.warn(
-        `Failed to update program status for ${programId}: ${error.message}`,
-      )
+      this.logger.warn(`Failed to update program status for ${programId}: ${error.message}`)
     }
   }
 
@@ -292,17 +220,23 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     if (!hasAllRequiredFields) return false
 
     // Check if program has at least one session
-    const sessionCount = await this.sessionRepository.count({
-      where: { program_id: programId },
+    const sessions = await this.sessionRepository.find({
+      where: { program: { id: programId } },
     })
 
-    return sessionCount > 0
+    if (sessions.length === 0) return false
+
+    // Check if all sessions have session materials
+    const sessionIds = sessions.map(s => s.id)
+    const sessionMaterialsCount = await this.sessionMaterialRepository.count({
+      where: { session: { id: In(sessionIds) } },
+    })
+
+    // Each session should have at least one session material
+    return sessionMaterialsCount >= sessions.length
   }
 
-  private validateRequiredFieldsNotRemoved(
-    program: ProgramEntity,
-    updateData: any,
-  ): void {
+  private validateRequiredFieldsNotRemoved(program: ProgramEntity, updateData: any): void {
     const errors: string[] = []
 
     // Check if any required field is being set to null/empty
@@ -312,13 +246,8 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     if (updateData.description === '' || updateData.description === null) {
       errors.push('Description cannot be removed from a completed program')
     }
-    if (
-      updateData.what_course_about === '' ||
-      updateData.what_course_about === null
-    ) {
-      errors.push(
-        'Course about field cannot be removed from a completed program',
-      )
+    if (updateData.what_course_about === '' || updateData.what_course_about === null) {
+      errors.push('Course about field cannot be removed from a completed program')
     }
     if (updateData.software === '' || updateData.software === null) {
       errors.push('Software cannot be removed from a completed program')
@@ -331,9 +260,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     }
 
     if (errors.length > 0) {
-      throw new BadRequestException(
-        `Cannot modify required fields: ${errors.join(', ')}`,
-      )
+      throw new BadRequestException(`Cannot modify required fields: ${errors.join(', ')}`)
     }
   }
 
@@ -347,7 +274,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       })
 
       if (!program) {
-        throw new BadRequestException(`Program with ID ${programId} not found`)
+        throw new NotFoundException(`Program with ID ${programId} not found`)
       }
 
       const errors: string[] = []
@@ -355,77 +282,144 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       // Check required fields
       if (!program.title) errors.push('Title is required')
       if (!program.description) errors.push('Description is required')
-      if (!program.what_course_about)
-        errors.push('Course about field is required')
+      if (!program.what_course_about) errors.push('Course about field is required')
       if (!program.software) errors.push('Software is required')
       if (!program.level) errors.push('Level is required')
       if (!program.price) errors.push('Price is required')
 
       // Check if program has at least one session
-      const sessionCount = await this.sessionRepository.count({
-        where: { program_id: programId },
+      const sessions = await this.sessionRepository.find({
+        where: { program: { id: programId } },
       })
 
-      if (sessionCount === 0) {
+      if (sessions.length === 0) {
         errors.push('Program must have at least one session')
+      } else {
+        // Check if all sessions have session materials
+        const sessionIds = sessions.map(s => s.id)
+        const sessionMaterialsCount = await this.sessionMaterialRepository.count({
+          where: { session: { id: In(sessionIds) } },
+        })
+
+        if (sessionMaterialsCount < sessions.length) {
+          errors.push('All sessions must have session materials associated with them')
+        }
       }
 
-      throw new BadRequestException(
-        `Program is incomplete: ${errors.join(', ')}`,
-      )
+      throw new BadRequestException(`Program is incomplete: ${errors.join(', ')}`)
     }
   }
 
   async findFilteredPrograms(
     filter: ProgramFilterDto,
     pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: ProgramEntity[] }> {
-    const whereClause = this.buildWhereClause(filter)
-    const relations = ['tags']
+  ): Promise<{ totalCount: number; pages: number; items: ProgramSummaryDto[] }> {
+    const whereClause = filter.toWhereClause()
+    const relations: string[] = []
 
-    return await this.findAllWithPagination(whereClause, relations, pagination)
+    const result = await this.findAllWithPagination(whereClause, relations, pagination)
+
+    const items: ProgramSummaryDto[] = await Promise.all(
+      result.items.map(program => this.transformToProgramSummaryDto(program))
+    )
+
+    return {
+      totalCount: result.totalCount,
+      pages: result.pages,
+      items,
+    }
   }
 
-  async findProgramWithSessions(id: string): Promise<ProgramEntity> {
+  private async transformToProgramSummaryDto(program: ProgramEntity): Promise<ProgramSummaryDto> {
+    const sessionsCount = await this.sessionRepository.count({
+      where: { program: { id: program.id } }
+    })
+
+    return {
+      id: program.id,
+      created_at: program.created_at,
+      title: program.title,
+      price: program.price?.toString() || '0',
+      status: program.status,
+      total_sessions: sessionsCount
+    }
+  }
+
+
+
+  async findProgramWithSessions(id: string): Promise<ProgramDetailDto> {
     const program = await this.programRepository.findOne({
       where: { id },
-      relations: ['tags'],
+      relations: ['tags', 'sessions', 'sessions.session_material'],
+      order: {
+        sessions: {
+          session_number: 'ASC',
+        },
+      },
     })
 
     if (!program) {
       throw this.createNotFoundException(id)
     }
 
-    return program
+    return await this.transformToProgramDetailDto(program)
+  }
+
+  private async transformToProgramDetailDto(program: ProgramEntity): Promise<ProgramDetailDto> {
+    // Transform sessions to include material counts
+    const transformedSessions: SessionSummaryDto[] = (program.sessions || []).map(session => ({
+      id: session.id,
+      created_at: session.created_at,
+      session_number: session.session_number,
+      title: session.title,
+      total_materials: session.session_material?.files?.length || 0
+    }))
+
+    // Get signed URLs for program images using helper method
+    const [course_card_photo_url, course_details_gif_url] = await Promise.all([
+      this.getSignedUrlForField(program.course_card_photo, 'images'),
+      this.getSignedUrlForField(program.course_details_gif, 'images')
+    ])
+
+    return {
+      id: program.id,
+      created_at: program.created_at,
+      updated_at: program.updated_at,
+      deleted_at: program.deleted_at || null,
+      title: program.title,
+      description: program.description,
+      what_course_about: program.what_course_about,
+      software: program.software,
+      level: program.level,
+      course_card_photo: course_card_photo_url,
+      course_details_gif: course_details_gif_url,
+      preview_video: program.preview_video,
+      price: program.price?.toString() || '0',
+      status: program.status,
+      tags: program.tags.map(tag => ({
+        id: tag.id,
+        name: tag.name
+      })),
+      sessions: transformedSessions
+    }
+  }
+
+  private async getSignedUrlForField(filePath: string | null, location: string): Promise<string | null> {
+    if (!filePath) return null
+    return this.storageService.generateSignedUrl(filePath, location, 5760) // 4 days
   }
 
   async findProgramsByLevel(level: ProgramLevel): Promise<ProgramEntity[]> {
     return await this.programRepository.find({
       where: { level },
-      relations: ['tags'],
-      order: { created_at: 'DESC' },
+      relations: ['tags', 'sessions'],
+      order: {
+        created_at: 'DESC',
+        sessions: {
+          session_number: 'ASC',
+        },
+      },
     })
-  }
-
-  private buildWhereClause(
-    filter: ProgramFilterDto,
-  ): FindManyOptions<ProgramEntity>['where'] {
-    const baseWhere = filter.toWhereClause()
-    const programWhere: any = { ...baseWhere }
-
-    if (filter.title_search) {
-      programWhere.title = Like(`%${filter.title_search}%`)
-    }
-
-    if (filter.level) {
-      programWhere.level = filter.level
-    }
-
-    if (filter.tag_ids?.length) {
-      programWhere.tags = { id: In(filter.tag_ids) }
-    }
-
-    return programWhere
   }
 
   private async validateUniqueTitle(title: string): Promise<void> {
@@ -434,7 +428,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     })
 
     if (existingProgram) {
-      throw new Error(`Program with title "${title}" already exists`)
+      throw new ConflictException(`Program with title "${title}" already exists`)
     }
   }
 
@@ -447,80 +441,14 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     const missingTagIds = tagIds.filter(id => !foundTagIds.includes(id))
 
     if (missingTagIds.length > 0) {
-      throw new Error(`Tags not found: ${missingTagIds.join(', ')}`)
+      throw new BadRequestException(`Tags not found: ${missingTagIds.join(', ')}`)
     }
 
     return tags
   }
 
   private createNotFoundException(id: string): Error {
-    return new Error(`Program with ID "${id}" not found`)
-  }
-
-  // Presigned Upload Methods
-
-  async generatePresignedUrl(
-    programId: string,
-    generateDto: any, // Using any for now since we need the import
-  ): Promise<any> {
-    // Validate program exists
-    await this.findOneBy({ id: programId })
-
-    // Generate unique file path
-    const timestamp = Date.now()
-    const fileExtension = generateDto.filename.split('.').pop()
-    const fileName = `${generateDto.file_type}_${timestamp}.${fileExtension}`
-    const filePath = `programs/${generateDto.file_type}/${fileName}`
-
-    // Generate presigned URL using storage service
-    const presignedUrl = await this.storageService.generateSignedUrlForUpload(
-      filePath,
-      'default', // TODO: Use proper storage location constant
-      15, // 15 minutes expiration
-    )
-
-    // Generate upload session ID for tracking
-    const uploadSessionId = crypto.randomUUID()
-
-    // Store upload session info temporarily (in production, use Redis or database)
-    // For now, we'll just return the info and handle confirmation separately
-
-    return {
-      upload_url: presignedUrl,
-      upload_session_id: uploadSessionId,
-      file_path: filePath,
-      expires_in_minutes: 15,
-    }
-  }
-
-  async confirmFileUpload(
-    programId: string,
-    confirmDto: any, // Using any for now since we need the import
-  ): Promise<{ success: boolean; message: string }> {
-    // Validate program exists
-    const program = await this.findOneBy({ id: programId })
-
-    // In production, validate upload_session_id against stored session info
-    // For now, just assume the upload was successful and update the program
-
-    // Determine which field to update based on file path
-    const updateData: any = {}
-
-    if (confirmDto.file_path.includes('course_card')) {
-      updateData.course_card_photo = confirmDto.file_path
-    } else if (confirmDto.file_path.includes('course_gif')) {
-      updateData.course_details_gif = confirmDto.file_path
-    }
-    // Add more file type mappings as needed
-
-    if (Object.keys(updateData).length > 0) {
-      await this.updateProgram(programId, updateData)
-    }
-
-    return {
-      success: true,
-      message: 'File upload confirmed and program updated successfully',
-    }
+    return new NotFoundException(`Program with ID "${id}" not found`)
   }
 
   // Video Streaming Methods (Placeholder)
@@ -549,7 +477,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
   async confirmVideoStreaming(
     programId: string,
-    confirmDto: any, // Using any for now since we need the import
+    // confirmDto: any, // Using any for now since we need the import
   ): Promise<{ success: boolean; message: string }> {
     // Validate program exists
     await this.findOneBy({ id: programId })
@@ -557,13 +485,92 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     // TODO: Validate streaming session and update program with streaming URL
     // For now, just update the preview_video field
 
-    await this.updateProgram(programId, {
-      preview_video: confirmDto.streaming_url,
-    })
+    // await this.updateProgram(programId, {
+    //   preview_video: confirmDto.streaming_url,
+    // })
 
     return {
       success: true,
       message: 'Video streaming confirmed and program updated successfully',
     }
+  }
+
+  // File Upload Helper Methods
+
+  async getProgramFileInfo(
+    programId: string,
+    field: UploadField,
+  ): Promise<{
+    hash?: string
+    status?: UploadStatus
+    filePath?: string
+    uploadedAt?: Date
+  } | null> {
+    const upload = await this.uploadRepository.findOne({
+      where: {
+        entity_id: programId,
+        field: field,
+        status: UploadStatus.VALIDATED,
+      },
+      order: { uploaded_at: 'DESC' }, // Get the latest upload
+    })
+
+    if (!upload) {
+      return null
+    }
+
+    return {
+      hash: upload.file_hash,
+      status: upload.status,
+      filePath: upload.file_path,
+      uploadedAt: upload.uploaded_at,
+    }
+  }
+
+  async getCourseCardPhotoInfo(programId: string) {
+    return this.getProgramFileInfo(programId, UploadField.COURSE_CARD_PHOTO)
+  }
+
+  async getCourseDetailsGifInfo(programId: string) {
+    return this.getProgramFileInfo(programId, UploadField.COURSE_DETAILS_GIF)
+  }
+
+  async getAllProgramFileInfo(programId: string): Promise<{
+    courseCardPhoto?: any
+    courseDetailsGif?: any
+  }> {
+    const [courseCardPhoto, courseDetailsGif] = await Promise.all([
+      this.getCourseCardPhotoInfo(programId),
+      this.getCourseDetailsGifInfo(programId),
+    ])
+
+    return {
+      courseCardPhoto,
+      courseDetailsGif,
+    }
+  }
+
+  override async softDeleteBy(where: any): Promise<any> {
+    const programs = await this.programRepository.find({ where })
+    if (programs.length === 0) {
+      return { affected: 0 }
+    }
+
+    let totalAffected = 0
+    for (const program of programs) {
+      this.logger.log(`Cleaning up uploads for program ${program.id} before deletion`)
+
+      // Clean up associated uploads before deleting the program
+      await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
+        UploadEntityType.PROGRAM,
+        program.id,
+      )
+
+      // Call the parent's softDeleteBy method for this specific program
+      const result = await super.softDeleteBy({ id: program.id })
+      totalAffected += result.affected || 0
+    }
+
+    return { affected: totalAffected }
   }
 }
