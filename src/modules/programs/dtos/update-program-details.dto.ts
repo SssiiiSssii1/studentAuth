@@ -1,8 +1,12 @@
+import { ProgramLevel } from '@common/enums'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import {
+  IsArray,
+  IsEnum,
   IsNumber,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   Min,
   MinLength,
@@ -40,32 +44,21 @@ export class UpdateProgramDetailsDto {
   price: number
 
   @ApiPropertyOptional({
-    example: 'https://example.com/course-card.jpg',
-    description: 'URL to the course card photo',
-    maxLength: 500,
+    enum: ProgramLevel,
+    example: ProgramLevel.BEGINNER,
+    description: 'Program difficulty level',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  course_card_photo?: string
+  @IsEnum(ProgramLevel)
+  level?: ProgramLevel
 
   @ApiPropertyOptional({
-    example: 'https://example.com/course-details.gif',
-    description: 'URL to the course details GIF',
-    maxLength: 500,
+    type: [String],
+    example: ['123e4567-e89b-12d3-a456-426614174000'],
+    description: 'Array of tag IDs to associate with the program',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  course_details_gif?: string
-
-  @ApiPropertyOptional({
-    example: 'https://example.com/preview-video.mp4',
-    description: 'URL to the preview video',
-    maxLength: 500,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  preview_video?: string
+  @IsArray()
+  @IsUUID('all', { each: true })
+  tag_ids?: string[]
 }

@@ -84,36 +84,6 @@ export class UpdateProgramDto {
   price?: number
 
   @ApiPropertyOptional({
-    example: 'https://example.com/course-card.jpg',
-    description: 'URL to the course card photo',
-    maxLength: 500,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  course_card_photo?: string
-
-  @ApiPropertyOptional({
-    example: 'https://example.com/course-details.gif',
-    description: 'URL to the course details GIF',
-    maxLength: 500,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  course_details_gif?: string
-
-  @ApiPropertyOptional({
-    example: 'https://example.com/preview-video.mp4',
-    description: 'URL to the preview video',
-    maxLength: 500,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  preview_video?: string
-
-  @ApiPropertyOptional({
     type: [String],
     example: ['456e7890-e89b-12d3-a456-426614174001'],
     description: 'Array of tag IDs to associate with the program',
