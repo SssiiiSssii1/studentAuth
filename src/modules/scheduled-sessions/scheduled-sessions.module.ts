@@ -1,4 +1,4 @@
-import { Module } from '@nestjs/common'
+import { Module, forwardRef } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
 import { ScheduledProgramsModule } from '../scheduled-programs/scheduled-programs.module'
 import { SessionsModule } from '../sessions/sessions.module'
@@ -10,7 +10,7 @@ import { ScheduledSessionService } from './services/scheduled-session.service'
 @Module({
   imports: [
     TypeOrmModule.forFeature([ScheduledSessionEntity]),
-    ScheduledProgramsModule,
+    forwardRef(() => ScheduledProgramsModule),
     SessionsModule,
   ],
   controllers: [ScheduledSessionController],

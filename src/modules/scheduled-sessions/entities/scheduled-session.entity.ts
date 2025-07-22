@@ -11,23 +11,26 @@ export class ScheduledSessionEntity extends AbstractEntity {
   @ApiProperty({
     example: '2024-01-20T10:00:00Z',
     description: 'Date and time when the session is scheduled',
+    required: false,
   })
-  @Column({ type: 'timestamptz', nullable: false })
-  scheduled_date: Date
+  @Column({ type: 'timestamptz', nullable: true })
+  scheduled_date: Date | null
 
   @ApiProperty({
     example: '10:00:00',
     description: 'Start time of the session (UTC)',
+    required: false,
   })
-  @Column({ type: 'time', nullable: false })
-  start_time: string
+  @Column({ type: 'time', nullable: true })
+  start_time: string | null
 
   @ApiProperty({
     example: '12:00:00',
     description: 'End time of the session (UTC)',
+    required: false,
   })
-  @Column({ type: 'time', nullable: false })
-  end_time: string
+  @Column({ type: 'time', nullable: true })
+  end_time: string | null
 
   @ApiProperty({
     example: ScheduledSessionStatus.SCHEDULED,
@@ -38,9 +41,16 @@ export class ScheduledSessionEntity extends AbstractEntity {
     type: 'enum',
     enum: ScheduledSessionStatus,
     nullable: false,
-    default: ScheduledSessionStatus.SCHEDULED,
+    default: ScheduledSessionStatus.NOT_SCHEDULED,
   })
   status: ScheduledSessionStatus
+
+  @ApiProperty({
+    example: true,
+    description: 'Whether this session is selected/included in the scheduled program',
+  })
+  @Column({ type: 'boolean', default: false })
+  is_selected: boolean
 
   @ApiProperty({
     type: () => ScheduledProgramEntity,
