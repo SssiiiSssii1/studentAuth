@@ -1,184 +1,165 @@
-import { FilterQuery, Paginate } from '@common/decorators'
-import { Pagination } from '@common/dtos'
-import { ScheduledProgramStatus } from '@common/enums'
 import {
   Body,
+  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
-  HttpStatus,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
+  Query,
+  UseInterceptors,
 } from '@nestjs/common'
-import {
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { FindOptionsWhere } from 'typeorm'
+import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
+import { Paginate } from '../../../common/decorators/paginate'
+import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
+import { Pagination } from '../../../common/dtos'
+import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
 import {
   CreateScheduledProgramDto,
   ScheduledProgramFilterDto,
+  ScheduledProgramResponseDto,
+  ScheduledProgramSummaryDto,
+  ScheduledProgramDetailDto,
   UpdateScheduledProgramDto,
 } from '../dtos'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
+import { ScheduledProgramStatusService } from '../services/scheduled-program-status.service'
 import { ScheduledProgramService } from '../services/scheduled-program.service'
 
-@ApiTags('Scheduled Programs')
+@ApiTags('scheduled-programs')
+@ApiBearerAuth()
+@UseInterceptors(ClassSerializerInterceptor)
 @Controller('scheduled-programs')
 export class ScheduledProgramController {
-  constructor(private readonly scheduledProgramService: ScheduledProgramService) { }
+  constructor(
+    private readonly scheduledProgramService: ScheduledProgramService,
+    private readonly scheduledProgramStatusService: ScheduledProgramStatusService,
+  ) { }
+
+  @Get()
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(15 * 60 * 1000) // 15 minutes
+  @ApiOperation({
+    summary: 'Get all scheduled programs with pagination and filtering (lightweight)',
+  })
+  @ApiResponse({
+    status: 200,
+    type: ScheduledProgramSummaryDto,
+    isArray: true,
+    description: 'List of scheduled programs with essential information only',
+  })
+  @SwaggerDocumentationPaginationQuery()
+  async findAllScheduledPrograms(
+    @Paginate() pagination: Pagination,
+    @Query() filter: ScheduledProgramFilterDto,
+  ) {
+    return await this.scheduledProgramService.findAllSummary(filter, pagination)
+  }
+
+  @Get(':id')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(30 * 60 * 1000) // 30 minutes
+  @ApiOperation({ summary: 'Get scheduled program by id with complete details' })
+  @ApiResponse({
+    status: 200,
+    type: ScheduledProgramDetailDto,
+    description: 'The found scheduled program with complete information',
+  })
+  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
+  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramDetailDto> {
+    return await this.scheduledProgramService.findOneDetail(id)
+  }
+
+  @Get(':id/full')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(60 * 60 * 1000) // 60 minutes
+  @ApiOperation({ summary: 'Get scheduled program with all original data (for admin)' })
+  @ApiResponse({
+    status: 200,
+    type: ScheduledProgramResponseDto,
+    description: 'The found scheduled program with all original data',
+  })
+  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
+  async findOneFull(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramResponseDto> {
+    const scheduledProgram = await this.scheduledProgramService.findOneBy({ id })
+    return this.transformToResponseDto(scheduledProgram)
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new scheduled program' })
   @ApiBody({ type: CreateScheduledProgramDto })
   @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Scheduled program created successfully',
-    type: ScheduledProgramEntity,
+    status: 201,
+    description: 'Scheduled program created successfully with pricing information',
+    type: ScheduledProgramResponseDto,
   })
   async createScheduledProgram(
     @Body() createDto: CreateScheduledProgramDto,
-  ): Promise<ScheduledProgramEntity> {
-    return await this.scheduledProgramService.createScheduledProgram(createDto)
-  }
-
-  @Get()
-  @ApiOperation({ summary: 'Get all scheduled programs with pagination and filtering' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled programs retrieved successfully',
-    type: [ScheduledProgramEntity],
-  })
-  async getAllScheduledPrograms(
-    @FilterQuery() filter: ScheduledProgramFilterDto,
-    @Paginate() pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: ScheduledProgramEntity[] }> {
-    return await this.scheduledProgramService.findFilteredScheduledPrograms(filter, pagination)
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get scheduled program by ID' })
-  @ApiParam({ name: 'id', description: 'Scheduled program ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled program retrieved successfully',
-    type: ScheduledProgramEntity,
-  })
-  async getScheduledProgramById(@Param('id') id: string): Promise<ScheduledProgramEntity> {
-    return await this.scheduledProgramService.findOneBy({ id })
-  }
-
-  @Get('status/:status')
-  @ApiOperation({ summary: 'Get scheduled programs by status' })
-  @ApiParam({
-    name: 'status',
-    description: 'Program status',
-    enum: ScheduledProgramStatus,
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled programs retrieved successfully',
-    type: [ScheduledProgramEntity],
-  })
-  async getScheduledProgramsByStatus(
-    @Param('status') status: ScheduledProgramStatus,
-  ): Promise<ScheduledProgramEntity[]> {
-    return await this.scheduledProgramService.findScheduledProgramsByStatus(status)
-  }
-
-  @Get('program/:programId')
-  @ApiOperation({ summary: 'Get scheduled programs by base program ID' })
-  @ApiParam({ name: 'programId', description: 'Base program ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled programs retrieved successfully',
-    type: [ScheduledProgramEntity],
-  })
-  async getScheduledProgramsByProgram(
-    @Param('programId') programId: string,
-  ): Promise<ScheduledProgramEntity[]> {
-    return await this.scheduledProgramService.findScheduledProgramsByProgram(programId)
-  }
-
-  @Get('instructor/:instructorId')
-  @ApiOperation({ summary: 'Get scheduled programs by instructor ID' })
-  @ApiParam({ name: 'instructorId', description: 'Instructor ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled programs retrieved successfully',
-    type: [ScheduledProgramEntity],
-  })
-  async getScheduledProgramsByInstructor(
-    @Param('instructorId') instructorId: string,
-  ): Promise<ScheduledProgramEntity[]> {
-    return await this.scheduledProgramService.findScheduledProgramsByInstructor(instructorId)
-  }
-
-  @Get('active/programs')
-  @ApiOperation({ summary: 'Get all active scheduled programs' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Active scheduled programs retrieved successfully',
-    type: [ScheduledProgramEntity],
-  })
-  async getActiveScheduledPrograms(): Promise<ScheduledProgramEntity[]> {
-    return await this.scheduledProgramService.findActiveScheduledPrograms()
+  ): Promise<ScheduledProgramResponseDto> {
+    const scheduledProgram = await this.scheduledProgramService.createScheduledProgram(createDto)
+    return this.transformToResponseDto(scheduledProgram)
   }
 
   @Put(':id')
-  @ApiOperation({ summary: 'Update scheduled program by ID' })
-  @ApiParam({ name: 'id', description: 'Scheduled program ID' })
+  @ApiOperation({
+    summary: 'Update scheduled program dynamically',
+    description: 'Supports all update scenarios: add/remove sessions, change times, add/remove instructors, etc.'
+  })
+  @ApiResponse({
+    status: 200,
+    type: ScheduledProgramResponseDto,
+    description: 'The scheduled program has been successfully updated.',
+  })
+  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
   @ApiBody({ type: UpdateScheduledProgramDto })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled program updated successfully',
-    type: ScheduledProgramEntity,
-  })
   async updateScheduledProgram(
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateScheduledProgramDto,
-  ): Promise<ScheduledProgramEntity> {
-    return await this.scheduledProgramService.updateScheduledProgram(id, updateDto)
-  }
-
-  @Put(':id/instructors')
-  @ApiOperation({ summary: 'Assign instructors to scheduled program' })
-  @ApiParam({ name: 'id', description: 'Scheduled program ID' })
-  @ApiBody({
-    schema: {
-      type: 'object',
-      properties: {
-        instructor_ids: {
-          type: 'array',
-          items: { type: 'string' },
-          description: 'Array of instructor IDs',
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Instructors assigned successfully',
-    type: ScheduledProgramEntity,
-  })
-  async assignInstructors(
-    @Param('id') id: string,
-    @Body() body: { instructor_ids: string[] },
-  ): Promise<ScheduledProgramEntity> {
-    return await this.scheduledProgramService.assignInstructors(id, body.instructor_ids)
+  ): Promise<ScheduledProgramResponseDto> {
+    const scheduledProgram = await this.scheduledProgramService.updateScheduledProgram(id, updateDto)
+    return this.transformToResponseDto(scheduledProgram)
   }
 
   @Delete(':id')
-  @ApiOperation({ summary: 'Delete scheduled program by ID' })
-  @ApiParam({ name: 'id', description: 'Scheduled program ID' })
+  @ApiOperation({ summary: 'Delete scheduled program' })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Scheduled program deleted successfully',
+    status: 200,
+    description: 'The scheduled program has been successfully deleted.',
   })
-  async deleteScheduledProgram(@Param('id') id: string): Promise<void> {
-    await this.scheduledProgramService.softDeleteBy({ id })
+  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    const conditions: FindOptionsWhere<ScheduledProgramEntity> = {
+      id,
+    } as FindOptionsWhere<ScheduledProgramEntity>
+    return this.scheduledProgramService.softDeleteBy(conditions)
   }
-} 
+
+  private transformToResponseDto(
+    scheduledProgram: ScheduledProgramEntity,
+  ): ScheduledProgramResponseDto {
+    const originalPrice = scheduledProgram.program?.price
+      ? Number(scheduledProgram.program.price)
+      : 0
+    const discountPercentage = Number(scheduledProgram.discount) || 0
+
+    let discountedPrice = originalPrice
+    let discountAmount = 0
+
+    if (discountPercentage > 0 && originalPrice > 0) {
+      discountedPrice = originalPrice * (1 - discountPercentage / 100)
+      discountAmount = originalPrice - discountedPrice
+    }
+
+    return {
+      ...scheduledProgram,
+      original_price: originalPrice,
+      discounted_price: Number(discountedPrice.toFixed(2)),
+      discount_amount: Number(discountAmount.toFixed(2)),
+      has_discount: discountPercentage > 0,
+    } as ScheduledProgramResponseDto
+  }
+}
