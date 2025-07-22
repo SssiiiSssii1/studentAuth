@@ -38,14 +38,4 @@ export class UpdateSessionDto {
   @IsString()
   @MaxLength(1000)
   description?: string
-
-  @ApiPropertyOptional({
-    example: 'https://example.com/new-thumbnail.jpg',
-    description: 'Session thumbnail image URL',
-    maxLength: 500,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  thumbnail?: string
 }

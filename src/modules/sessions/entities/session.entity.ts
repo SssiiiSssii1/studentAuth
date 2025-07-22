@@ -1,10 +1,17 @@
 import { AbstractEntity } from '@common/abstract'
 import { ProgramEntity } from '@modules/programs/entities/program.entity'
+import { SessionMaterialEntity } from '@modules/session-materials/entities/session-material.entity'
 import { ApiProperty } from '@nestjs/swagger'
-import { Column, Entity, Index, JoinColumn, ManyToOne, RelationId } from 'typeorm'
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  OneToOne,
+  RelationId,
+} from 'typeorm'
 
 @Entity('sessions')
-@Index(['program', 'session_number'], { unique: true })
 export class SessionEntity extends AbstractEntity {
   @ApiProperty({
     example: 1,
@@ -52,4 +59,14 @@ export class SessionEntity extends AbstractEntity {
   })
   @RelationId((session: SessionEntity) => session.program)
   program_id: string
+
+  @ApiProperty({
+    type: () => SessionMaterialEntity,
+    description: 'Session material associated with this session',
+  })
+  @OneToOne(
+    () => SessionMaterialEntity,
+    sessionMaterial => sessionMaterial.session,
+  )
+  session_material: SessionMaterialEntity
 }

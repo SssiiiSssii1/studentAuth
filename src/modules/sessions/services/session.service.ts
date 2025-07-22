@@ -1,14 +1,12 @@
-import { AbstractService } from '@common/abstract'
-import { Pagination } from '@common/dtos'
-import { Injectable, Logger } from '@nestjs/common'
-import {
-  Between,
-  FindManyOptions,
-  LessThanOrEqual,
-  Like,
-  MoreThanOrEqual,
-} from 'typeorm'
-import { ProgramRepository } from '../../programs/repositories/program.repository'
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { ProgramEntity } from '@src/modules/programs/entities/program.entity'
+import { ProgramService } from '@src/modules/programs/services/program.service'
+import { UnifiedUploadService } from '@src/modules/uploads/services/unified-upload.service'
+import { Not } from 'typeorm'
+import { AbstractService } from '../../../common/abstract/abstract.service'
+import { Pagination } from '../../../common/dtos/pagination.dto'
+import { UploadEntityType } from '../../../common/enums'
+import { StorageService } from '../../../common/services/storage/storage.service'
 import { CreateSessionDto, SessionFilterDto, UpdateSessionDto } from '../dtos'
 import { SessionEntity } from '../entities/session.entity'
 import { SessionRepository } from '../repositories/session.repository'
@@ -19,30 +17,31 @@ export class SessionService extends AbstractService<SessionEntity> {
 
   constructor(
     private readonly sessionRepository: SessionRepository,
-    private readonly programRepository: ProgramRepository,
+    private readonly programService: ProgramService,
+    private readonly unifiedUploadService: UnifiedUploadService,
+    private readonly storageService: StorageService,
   ) {
     super(sessionRepository)
   }
 
   async createSession(createDto: CreateSessionDto): Promise<SessionEntity> {
-    const { program_id, session_number, ...sessionData } = createDto
+    const { program_id, ...sessionData } = createDto
 
-    await this.validateProgramExists(program_id)
-    await this.validateSessionNumber(program_id, session_number)
+    const program = await this.validateProgramExists(program_id)
+
+    // Auto-generate session number
+    const nextSessionNumber = await this.getNextSessionNumber(program_id)
 
     const session = this.sessionRepository.create({
       ...sessionData,
-      session_number,
-      program_id,
+      session_number: nextSessionNumber,
+      program,
     })
 
     return await this.sessionRepository.save(session)
   }
 
-  async updateSession(
-    id: string,
-    updateDto: UpdateSessionDto,
-  ): Promise<SessionEntity> {
+  async updateSession(id: string, updateDto: UpdateSessionDto): Promise<SessionEntity> {
     const session = await this.findOneBy({ id })
     const { session_number, ...updateData } = updateDto
 
@@ -62,8 +61,8 @@ export class SessionService extends AbstractService<SessionEntity> {
     filter: SessionFilterDto,
     pagination: Pagination,
   ): Promise<{ totalCount: number; pages: number; items: SessionEntity[] }> {
-    const whereClause = this.buildWhereClause(filter)
-    const relations = ['program']
+    const whereClause = filter.toWhereClause()
+    const relations = ['program', 'session_material']
 
     return await this.findAllWithPagination(whereClause, relations, pagination)
   }
@@ -73,78 +72,167 @@ export class SessionService extends AbstractService<SessionEntity> {
 
     return await this.sessionRepository.find({
       where: { program_id: programId },
+      relations: ['session_material'],
       order: { session_number: 'ASC' },
     })
   }
 
-  async reorderSessions(
+  // Override findOneBy to always include session materials
+  async findOneBy(where: any): Promise<SessionEntity> {
+    const session = await this.sessionRepository.findOne({
+      where,
+      relations: ['program', 'session_material'],
+    })
+
+    if (!session) {
+      throw new NotFoundException(`Session with ID ${where.id || 'unknown'} not found`)
+    }
+
+    return session
+  }
+
+  async findSessionWithSignedUrls(id: string) {
+    const session = await this.sessionRepository.findOne({
+      where: { id },
+      relations: ['program', 'session_material'],
+    })
+
+    if (!session) {
+      throw new NotFoundException(`Session with ID ${id} not found`)
+    }
+
+    return await this.transformToSessionWithSignedUrls(session)
+  }
+
+  private async transformToSessionWithSignedUrls(session: SessionEntity) {
+    const [thumbnailUrl, sessionMaterialWithSignedUrls] = await Promise.all([
+      this.getSignedUrlForFile(session.thumbnail, 'images'),
+      this.transformSessionMaterialWithSignedUrls(session.session_material),
+    ])
+
+    return {
+      id: session.id,
+      created_at: session.created_at,
+      updated_at: session.updated_at,
+      deleted_at: session.deleted_at,
+      session_number: session.session_number,
+      title: session.title,
+      description: session.description,
+      thumbnail: thumbnailUrl,
+      session_material: sessionMaterialWithSignedUrls,
+      program_id: session.program_id,
+    }
+  }
+
+  private async transformSessionMaterialWithSignedUrls(sessionMaterial: any) {
+    if (!sessionMaterial) return null
+
+    const filesWithSignedUrls = await Promise.all(
+      (sessionMaterial.files || []).map(async (file: any) => ({
+        title: file.title,
+        file_url: (await this.getSignedUrlForFile(file.file_url, 'documents')) || file.file_url,
+      })),
+    )
+
+    return {
+      ...sessionMaterial,
+      files: filesWithSignedUrls,
+    }
+  }
+
+  private async getSignedUrlForFile(
+    filePath: string | null,
+    location: string,
+  ): Promise<string | null> {
+    if (!filePath) return null
+    return this.storageService.generateSignedUrl(filePath, location, 5760) // 4 days
+  }
+
+  async reorderSingleSession(
     programId: string,
-    sessionOrders: { id: string; session_number: number }[],
+    sessionId: string,
+    newSessionNumber: number,
   ): Promise<void> {
     await this.validateProgramExists(programId)
 
+    // Get all sessions for the program
     const sessions = await this.sessionRepository.find({
-      where: { program_id: programId },
+      where: { program: { id: programId } },
+      order: { session_number: 'ASC' },
     })
 
-    const sessionMap = new Map(sessions.map(s => [s.id, s]))
+    // Find the session to move
+    const sessionToMove = sessions.find(s => s.id === sessionId)
+    if (!sessionToMove) {
+      throw new NotFoundException(`Session with ID "${sessionId}" not found in program`)
+    }
 
-    for (const order of sessionOrders) {
-      const session = sessionMap.get(order.id)
-      if (!session) {
-        throw new Error(`Session with ID "${order.id}" not found in program`)
+    const oldPosition = sessionToMove.session_number
+
+    // If position hasn't changed, do nothing
+    if (oldPosition === newSessionNumber) {
+      return
+    }
+
+    if (newSessionNumber < oldPosition) {
+      for (const session of sessions) {
+        if (session.id === sessionId) {
+          session.session_number = newSessionNumber
+        } else if (
+          session.session_number >= newSessionNumber &&
+          session.session_number < oldPosition
+        ) {
+          session.session_number += 1
+        }
       }
-      session.session_number = order.session_number
+    } else {
+      for (const session of sessions) {
+        if (session.id === sessionId) {
+          session.session_number = newSessionNumber
+        } else if (
+          session.session_number > oldPosition &&
+          session.session_number <= newSessionNumber
+        ) {
+          session.session_number -= 1
+        }
+      }
     }
 
-    await this.sessionRepository.save(Array.from(sessionMap.values()))
+    await this.sessionRepository.save(sessions)
   }
 
-  async getNextSessionNumber(programId: string): Promise<number> {
-    const lastSession = await this.sessionRepository.findOne({
-      where: { program_id: programId },
-      order: { session_number: 'DESC' },
-    })
-
-    return lastSession ? lastSession.session_number + 1 : 1
-  }
-
-  private buildWhereClause(
-    filter: SessionFilterDto,
-  ): FindManyOptions<SessionEntity>['where'] {
-    const baseWhere = filter.toWhereClause()
-    const sessionWhere: any = { ...baseWhere }
-
-    if (filter.title_search) {
-      sessionWhere.title = Like(`%${filter.title_search}%`)
+  override async softDeleteBy(where: any): Promise<any> {
+    const sessions = await this.sessionRepository.find({ where })
+    if (sessions.length === 0) {
+      return { affected: 0 }
     }
 
-    if (filter.program_id) {
-      sessionWhere.program_id = filter.program_id
-    }
+    let totalAffected = 0
+    for (const session of sessions) {
+      this.logger.log(`Cleaning up uploads for session ${session.id} before deletion`)
 
-    if (filter.session_number_min && filter.session_number_max) {
-      sessionWhere.session_number = Between(
-        filter.session_number_min,
-        filter.session_number_max,
+      // Clean up associated uploads (both session thumbnails and session materials)
+      await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
+        UploadEntityType.SESSION,
+        session.id,
       )
-    } else if (filter.session_number_min) {
-      sessionWhere.session_number = MoreThanOrEqual(filter.session_number_min)
-    } else if (filter.session_number_max) {
-      sessionWhere.session_number = LessThanOrEqual(filter.session_number_max)
+
+      await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
+        UploadEntityType.SESSION_MATERIAL,
+        session.id,
+      )
+
+      // Call the parent's softDeleteBy method for this specific session
+      const result = await super.softDeleteBy({ id: session.id })
+      totalAffected += result.affected || 0
     }
 
-    return sessionWhere
+    return { affected: totalAffected }
   }
 
-  private async validateProgramExists(programId: string): Promise<void> {
-    const program = await this.programRepository.findOne({
-      where: { id: programId },
-    })
-
-    if (!program) {
-      throw new Error(`Program with ID "${programId}" not found`)
-    }
+  private async validateProgramExists(programId: string): Promise<ProgramEntity> {
+    const program = await this.programService.findOneBy({ id: programId })
+    return program
   }
 
   private async validateSessionNumber(
@@ -153,12 +241,12 @@ export class SessionService extends AbstractService<SessionEntity> {
     excludeSessionId?: string,
   ): Promise<void> {
     const whereClause: any = {
-      program_id: programId,
+      program: { id: programId },
       session_number: sessionNumber,
     }
 
     if (excludeSessionId) {
-      whereClause.id = { $ne: excludeSessionId }
+      whereClause.id = Not(excludeSessionId)
     }
 
     const existingSession = await this.sessionRepository.findOne({
@@ -166,9 +254,16 @@ export class SessionService extends AbstractService<SessionEntity> {
     })
 
     if (existingSession) {
-      throw new Error(
-        `Session number ${sessionNumber} already exists in this program`,
-      )
+      throw new ConflictException(`Session number ${sessionNumber} already exists in this program`)
     }
+  }
+
+  private async getNextSessionNumber(programId: string): Promise<number> {
+    const lastSession = await this.sessionRepository.findOne({
+      where: { program: { id: programId } },
+      order: { session_number: 'DESC' },
+    })
+
+    return lastSession ? lastSession.session_number + 1 : 1
   }
 }

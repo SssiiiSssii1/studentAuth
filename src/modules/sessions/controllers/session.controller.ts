@@ -1,154 +1,151 @@
-import { FilterQuery, Paginate } from '@common/decorators'
-import { Pagination } from '@common/dtos'
 import {
   Body,
+  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
-  HttpStatus,
   Param,
+  ParseUUIDPipe,
   Post,
   Put,
+  Query,
+  UseInterceptors,
 } from '@nestjs/common'
-import {
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { FindOptionsWhere } from 'typeorm'
+import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
+import { Paginate } from '../../../common/decorators/paginate'
+import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
+import { Pagination } from '../../../common/dtos'
+import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
 import { CreateSessionDto, SessionFilterDto, UpdateSessionDto } from '../dtos'
 import { SessionEntity } from '../entities/session.entity'
 import { SessionService } from '../services/session.service'
 
-@ApiTags('Sessions')
+@ApiTags('sessions')
+@ApiBearerAuth()
+@UseInterceptors(ClassSerializerInterceptor)
 @Controller('sessions')
 export class SessionController {
   constructor(private readonly sessionService: SessionService) { }
+
+  @Get()
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(30 * 60 * 1000) // 30 minutes
+  @ApiOperation({ summary: 'Get all sessions with pagination and filtering' })
+  @ApiResponse({
+    status: 200,
+    type: SessionEntity,
+    isArray: true,
+    description: 'List of sessions',
+  })
+  @SwaggerDocumentationPaginationQuery()
+  async findAllSessions(@Paginate() pagination: Pagination, @Query() filter: SessionFilterDto) {
+    return this.sessionService.findFilteredSessions(filter, pagination)
+  }
+
+  @Get(':id')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(60 * 60 * 1000) // 1 hour
+  @ApiOperation({ summary: 'Get session by id with signed URLs for files' })
+  @ApiResponse({
+    status: 200,
+    description: 'The found session with signed file URLs',
+  })
+  @ApiResponse({ status: 404, description: 'Session not found' })
+  async findOne(@Param('id', ParseUUIDPipe) id: string) {
+    return this.sessionService.findSessionWithSignedUrls(id)
+  }
 
   @Post()
   @ApiOperation({ summary: 'Create a new session' })
   @ApiBody({ type: CreateSessionDto })
   @ApiResponse({
-    status: HttpStatus.CREATED,
+    status: 201,
     description: 'Session created successfully',
     type: SessionEntity,
   })
-  async createSession(
-    @Body() createDto: CreateSessionDto,
-  ): Promise<SessionEntity> {
-    return await this.sessionService.createSession(createDto)
+  async createSession(@Body() createDto: CreateSessionDto): Promise<SessionEntity> {
+    return this.sessionService.createSession(createDto)
   }
 
-  @Get()
-  @ApiOperation({ summary: 'Get sessions with filtering and pagination' })
+  @Put(':id')
+  @ApiOperation({ summary: 'Update session' })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Sessions retrieved successfully',
-    type: [SessionEntity],
-  })
-  async getSessions(
-    @FilterQuery(SessionFilterDto) filter: SessionFilterDto,
-    @Paginate() pagination: Pagination,
-  ) {
-    return await this.sessionService.findFilteredSessions(filter, pagination)
-  }
-
-  @Get(':id')
-  @ApiOperation({ summary: 'Get session by ID' })
-  @ApiParam({ name: 'id', description: 'Session ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Session retrieved successfully',
+    status: 200,
     type: SessionEntity,
+    description: 'The session has been successfully updated.',
   })
-  async getSessionById(@Param('id') id: string): Promise<SessionEntity> {
-    return await this.sessionService.findOneBy({ id })
+  @ApiResponse({ status: 404, description: 'Session not found' })
+  @ApiBody({ type: UpdateSessionDto })
+  async updateSession(@Param('id', ParseUUIDPipe) id: string, @Body() updateDto: UpdateSessionDto) {
+    return this.sessionService.updateSession(id, updateDto)
+  }
+
+  @Delete(':id')
+  @ApiOperation({ summary: 'Delete session' })
+  @ApiResponse({
+    status: 200,
+    description: 'The session has been successfully deleted.',
+  })
+  @ApiResponse({ status: 404, description: 'Session not found' })
+  async remove(@Param('id', ParseUUIDPipe) id: string) {
+    const conditions: FindOptionsWhere<SessionEntity> = {
+      id,
+    } as FindOptionsWhere<SessionEntity>
+    return this.sessionService.softDeleteBy(conditions)
   }
 
   @Get('program/:programId')
+  @UseInterceptors(CustomCacheInterceptor)
+  @CacheTTL(30 * 60 * 1000) // 30 minutes
   @ApiOperation({ summary: 'Get sessions by program ID' })
-  @ApiParam({ name: 'programId', description: 'Program ID' })
   @ApiResponse({
-    status: HttpStatus.OK,
+    status: 200,
     description: 'Sessions retrieved successfully',
     type: [SessionEntity],
   })
   async getSessionsByProgram(
-    @Param('programId') programId: string,
+    @Param('programId', ParseUUIDPipe) programId: string,
   ): Promise<SessionEntity[]> {
-    return await this.sessionService.findSessionsByProgram(programId)
+    return this.sessionService.findSessionsByProgram(programId)
   }
 
-  @Get('program/:programId/next-number')
-  @ApiOperation({ summary: 'Get next available session number for a program' })
-  @ApiParam({ name: 'programId', description: 'Program ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Next session number retrieved successfully',
+  @Put('reorder/:programId')
+  @ApiOperation({
+    summary: 'Reorder a single session within a program, automatically shifting others',
   })
-  async getNextSessionNumber(
-    @Param('programId') programId: string,
-  ): Promise<{ next_session_number: number }> {
-    const nextNumber = await this.sessionService.getNextSessionNumber(programId)
-    return { next_session_number: nextNumber }
-  }
-
-  @Put(':id')
-  @ApiOperation({ summary: 'Update session by ID' })
-  @ApiParam({ name: 'id', description: 'Session ID' })
-  @ApiBody({ type: UpdateSessionDto })
   @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Session updated successfully',
-    type: SessionEntity,
+    status: 200,
+    description: 'Session reordered successfully',
   })
-  async updateSession(
-    @Param('id') id: string,
-    @Body() updateDto: UpdateSessionDto,
-  ): Promise<SessionEntity> {
-    return await this.sessionService.updateSession(id, updateDto)
-  }
-
-  @Put('program/:programId/reorder')
-  @ApiOperation({ summary: 'Reorder sessions within a program' })
-  @ApiParam({ name: 'programId', description: 'Program ID' })
+  @ApiResponse({ status: 404, description: 'Program or session not found' })
   @ApiBody({
     schema: {
       type: 'object',
       properties: {
-        sessions: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              id: { type: 'string' },
-              session_number: { type: 'number' },
-            },
-          },
+        id: {
+          type: 'string',
+          format: 'uuid',
+          description: 'Session ID to reorder',
+        },
+        session_number: {
+          type: 'number',
+          description: 'New session number/position',
         },
       },
+      required: ['id', 'session_number'],
     },
   })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Sessions reordered successfully',
-  })
-  async reorderSessions(
-    @Param('programId') programId: string,
-    @Body() body: { sessions: { id: string; session_number: number }[] },
-  ): Promise<void> {
-    return await this.sessionService.reorderSessions(programId, body.sessions)
-  }
-
-  @Delete(':id')
-  @ApiOperation({ summary: 'Soft delete session by ID' })
-  @ApiParam({ name: 'id', description: 'Session ID' })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Session deleted successfully',
-  })
-  async deleteSession(@Param('id') id: string) {
-    return await this.sessionService.softDeleteBy({ id })
+  async reorderSession(
+    @Param('programId', ParseUUIDPipe) programId: string,
+    @Body('id') sessionId: string,
+    @Body('session_number') newSessionNumber: number,
+  ): Promise<{ success: boolean; message: string }> {
+    await this.sessionService.reorderSingleSession(programId, sessionId, newSessionNumber)
+    return {
+      success: true,
+      message: 'Session reordered successfully',
+    }
   }
 }

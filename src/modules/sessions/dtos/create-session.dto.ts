@@ -11,15 +11,6 @@ import {
 
 export class CreateSessionDto {
   @ApiProperty({
-    example: 1,
-    description: 'Sequential number of the session within the program',
-    minimum: 1,
-  })
-  @IsNumber()
-  @Min(1)
-  session_number: number
-
-  @ApiProperty({
     example: 'Introduction to Blender Interface',
     description: 'Session title',
     maxLength: 255,
@@ -37,16 +28,6 @@ export class CreateSessionDto {
   @IsString()
   @MaxLength(1000)
   description?: string
-
-  @ApiPropertyOptional({
-    example: 'https://example.com/session-thumbnail.jpg',
-    description: 'Session thumbnail image URL',
-    maxLength: 500,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  thumbnail?: string
 
   @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',
