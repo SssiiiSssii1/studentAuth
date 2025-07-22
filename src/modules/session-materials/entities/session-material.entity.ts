@@ -1,8 +1,7 @@
+import { AbstractEntity } from '@common/abstract'
+import { SessionEntity } from '@modules/sessions/entities/session.entity'
 import { ApiProperty } from '@nestjs/swagger'
-import { Column, Entity, JoinColumn, ManyToOne, RelationId } from 'typeorm'
-import { AbstractEntity } from '../../../common/abstract/abstract-entity'
-import { SessionMaterialType } from '../../../common/enums/session-material-type.enum'
-import { SessionEntity } from '../../sessions/entities/session.entity'
+import { Column, Entity, JoinColumn, OneToOne, RelationId } from 'typeorm'
 
 export interface VideoItem {
   title: string
@@ -14,38 +13,29 @@ export interface LinkItem {
   link_url: string
 }
 
+export interface FileItem {
+  title: string
+  file_url: string
+}
+
 @Entity('session_materials')
 export class SessionMaterialEntity extends AbstractEntity {
   @ApiProperty({
-    example: SessionMaterialType.FILE,
-    description: 'Type of the session material',
-    enum: SessionMaterialType,
-  })
-  @Column({
-    type: 'enum',
-    enum: SessionMaterialType,
-    nullable: false,
-  })
-  type: SessionMaterialType
-
-  @ApiProperty({
-    example: 'Blender Character Model',
-    description: 'Title of the session material',
-    maxLength: 255,
-  })
-  @Column({ type: 'varchar', length: 255, nullable: false })
-  title: string
-
-  @ApiProperty({
     example: [
-      'https://example.com/materials/file1.blend',
-      'https://example.com/materials/file2.obj',
+      {
+        title: 'Character Model',
+        file_url: 'https://example.com/materials/file1.blend',
+      },
+      {
+        title: 'Texture Pack',
+        file_url: 'https://example.com/materials/file2.zip',
+      },
     ],
-    description: 'Array of file paths for uploaded files (when type is FILE)',
+    description: 'Array of file items with titles and URLs',
     required: false,
   })
   @Column({ type: 'jsonb', nullable: true })
-  file_paths: string[]
+  files: FileItem[]
 
   @ApiProperty({
     example: [
@@ -58,8 +48,7 @@ export class SessionMaterialEntity extends AbstractEntity {
         video_url: 'https://youtube.com/watch?v=advanced',
       },
     ],
-    description:
-      'Array of video items with titles and URLs (when type is VIDEO)',
+    description: 'Array of video items with titles and URLs',
     required: false,
   })
   @Column({ type: 'jsonb', nullable: true })
@@ -73,49 +62,17 @@ export class SessionMaterialEntity extends AbstractEntity {
         link_url: 'https://blender.org/tutorials',
       },
     ],
-    description: 'Array of link items with titles and URLs (when type is LINK)',
+    description: 'Array of link items with titles and URLs',
     required: false,
   })
   @Column({ type: 'jsonb', nullable: true })
   links: LinkItem[]
 
   @ApiProperty({
-    example: 'https://youtube.com/watch?v=example',
-    description: 'Single video URL (legacy field - use videos array instead)',
-    required: false,
-    maxLength: 500,
-    deprecated: true,
-  })
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  video_url: string
-
-  @ApiProperty({
-    example: 'https://blender.org/tutorials',
-    description:
-      'Single external link (legacy field - use links array instead)',
-    required: false,
-    maxLength: 500,
-    deprecated: true,
-  })
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  external_link: string
-
-  @ApiProperty({
-    example: 'https://example.com/materials/character-model.blend',
-    description:
-      'Single file path (legacy field - use file_paths array instead)',
-    required: false,
-    maxLength: 500,
-    deprecated: true,
-  })
-  @Column({ type: 'varchar', length: 500, nullable: true })
-  file_path: string
-
-  @ApiProperty({
     type: () => SessionEntity,
     description: 'The session this material belongs to',
   })
-  @ManyToOne(() => SessionEntity)
+  @OneToOne(() => SessionEntity, session => session.session_material)
   @JoinColumn({ name: 'session_id' })
   session: SessionEntity
 

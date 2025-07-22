@@ -1,18 +1,36 @@
-import { SessionMaterialType } from '@common/enums'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   IsArray,
-  IsEnum,
   IsOptional,
   IsString,
   IsUrl,
   IsUUID,
   MaxLength,
   MinLength,
-  ValidateIf,
   ValidateNested,
 } from 'class-validator'
+
+export class FileItemDto {
+  @ApiProperty({
+    example: 'Character Model',
+    description: 'Title of the file',
+    maxLength: 255,
+  })
+  @IsString()
+  @MinLength(1)
+  @MaxLength(255)
+  title: string
+
+  @ApiProperty({
+    example: 'https://example.com/materials/character.blend',
+    description: 'URL to the file',
+    maxLength: 500,
+  })
+  @IsUrl()
+  @MaxLength(500)
+  file_url: string
+}
 
 export class VideoItemDto {
   @ApiProperty({
@@ -58,48 +76,23 @@ export class LinkItemDto {
 
 export class CreateSessionMaterialDto {
   @ApiProperty({
-    enum: SessionMaterialType,
-    example: SessionMaterialType.FILE,
-    description: 'Type of the session material',
-  })
-  @IsEnum(SessionMaterialType)
-  type: SessionMaterialType
-
-  @ApiProperty({
-    example: 'Blender Character Model',
-    description: 'Title of the session material',
-    maxLength: 255,
-  })
-  @IsString()
-  @MinLength(3)
-  @MaxLength(255)
-  title: string
-
-  @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the session this material belongs to',
   })
   @IsUUID()
   session_id: string
 
-  @ApiPropertyOptional({
-    example: ['materials/file1.blend', 'materials/file2.obj'],
-    description:
-      'Array of file paths for uploaded files (required when type is FILE)',
-    type: [String],
-  })
-  @ValidateIf(o => o.type === SessionMaterialType.FILE)
+  @IsOptional()
   @IsArray()
-  @IsString({ each: true })
-  @MaxLength(500, { each: true })
-  file_paths?: string[]
+  @ValidateNested({ each: true })
+  @Type(() => FileItemDto)
+  files?: FileItemDto[]
 
   @ApiPropertyOptional({
     type: [VideoItemDto],
-    description:
-      'Array of video items with titles and URLs (required when type is VIDEO)',
+    description: 'Array of video items with titles and URLs',
   })
-  @ValidateIf(o => o.type === SessionMaterialType.VIDEO)
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => VideoItemDto)
@@ -107,46 +100,11 @@ export class CreateSessionMaterialDto {
 
   @ApiPropertyOptional({
     type: [LinkItemDto],
-    description:
-      'Array of link items with titles and URLs (required when type is LINK)',
+    description: 'Array of link items with titles and URLs',
   })
-  @ValidateIf(o => o.type === SessionMaterialType.LINK)
+  @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => LinkItemDto)
   links?: LinkItemDto[]
-
-  // Legacy fields for backward compatibility
-  @ApiPropertyOptional({
-    example: 'https://example.com/materials/character-model.blend',
-    description: 'Single file path (legacy - use file_paths array instead)',
-    maxLength: 500,
-    deprecated: true,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  file_path?: string
-
-  @ApiPropertyOptional({
-    example: 'https://youtube.com/watch?v=example',
-    description: 'Single video URL (legacy - use videos array instead)',
-    maxLength: 500,
-    deprecated: true,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  video_url?: string
-
-  @ApiPropertyOptional({
-    example: 'https://blender.org/tutorials',
-    description: 'Single external link (legacy - use links array instead)',
-    maxLength: 500,
-    deprecated: true,
-  })
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  external_link?: string
 }
