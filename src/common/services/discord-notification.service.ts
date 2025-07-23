@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
+import { CustomConfigService } from '../config'
 
 interface EnhancedErrorContext {
   method?: string
@@ -22,8 +23,14 @@ interface EnhancedErrorContext {
 @Injectable()
 export class DiscordNotificationService {
   private readonly logger = new Logger(DiscordNotificationService.name)
-  private readonly webhookUrl =
-    'https://discord.com/api/webhooks/1394274577479368734/6maybJOH0ncR8FLx5lLWSUrI0sbetOl9G3s6_0nz4mqnYMU6uOPEl5sU9vpofvRcPAbf'
+  private readonly webhookUrl: string
+
+  constructor(private readonly configService: CustomConfigService) {
+    this.webhookUrl = this.configService.get('DISCORD_WEBHOOK')
+    if (!this.webhookUrl) {
+      throw new Error('DISCORD_WEBHOOK_URL environment variable is required')
+    }
+  }
 
   async sendErrorAlert(error: any, context: EnhancedErrorContext = {}): Promise<void> {
     this.sendToDiscordAsync(error, context).catch(err =>

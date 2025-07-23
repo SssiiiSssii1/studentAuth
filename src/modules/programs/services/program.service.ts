@@ -16,6 +16,11 @@ import {
   UploadStatus,
 } from '../../../common/enums'
 import { StorageService } from '../../../common/services/storage/storage.service'
+import { SessionMaterialRepository } from '../../session-materials/repositories/session-material.repository'
+import { SessionRepository } from '../../sessions/repositories/session.repository'
+import { TagRepository } from '../../tags/repositories/tag.repository'
+import { UploadRepository } from '../../uploads/repositories/upload.repository'
+import { UnifiedUploadService } from '../../uploads/services/unified-upload.service'
 import {
   CreateProgramDto,
   ProgramDetailDto,
@@ -27,11 +32,6 @@ import {
 } from '../dtos'
 import { ProgramEntity } from '../entities/program.entity'
 import { ProgramRepository } from '../repositories/program.repository'
-import { SessionMaterialRepository } from '../../session-materials/repositories/session-material.repository'
-import { SessionRepository } from '../../sessions/repositories/session.repository'
-import { TagRepository } from '../../tags/repositories/tag.repository'
-import { UploadRepository } from '../../uploads/repositories/upload.repository'
-import { UnifiedUploadService } from '../../uploads/services/unified-upload.service'
 
 @Injectable()
 export class ProgramService extends AbstractService<ProgramEntity> {
@@ -219,27 +219,21 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     if (!hasAllRequiredFields) return false
 
-    // Check if program has at least one session
+    // Check if program has at least one session with session materials
     const sessions = await this.sessionRepository.find({
       where: { program: { id: programId } },
+      relations: ['session_material'],
     })
 
     if (sessions.length === 0) return false
 
-    // Check if all sessions have session materials
-    const sessionIds = sessions.map(s => s.id)
-    const sessionMaterialsCount = await this.sessionMaterialRepository.count({
-      where: { session: { id: In(sessionIds) } },
-    })
-
-    // Each session should have at least one session material
-    return sessionMaterialsCount >= sessions.length
+    const sessionsWithMaterials = sessions.filter(session => session.session_material)
+    return sessionsWithMaterials.length === sessions.length
   }
 
   private validateRequiredFieldsNotRemoved(program: ProgramEntity, updateData: any): void {
     const errors: string[] = []
 
-    // Check if any required field is being set to null/empty
     if (updateData.title === '' || updateData.title === null) {
       errors.push('Title cannot be removed from a completed program')
     }
@@ -290,18 +284,15 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       // Check if program has at least one session
       const sessions = await this.sessionRepository.find({
         where: { program: { id: programId } },
+        relations: ['session_material'], // Load session materials with sessions
       })
 
       if (sessions.length === 0) {
         errors.push('Program must have at least one session')
       } else {
-        // Check if all sessions have session materials
-        const sessionIds = sessions.map(s => s.id)
-        const sessionMaterialsCount = await this.sessionMaterialRepository.count({
-          where: { session: { id: In(sessionIds) } },
-        })
-
-        if (sessionMaterialsCount < sessions.length) {
+        // Check if all sessions have session materials (using loaded relation)
+        const sessionsWithMaterials = sessions.filter(session => session.session_material)
+        if (sessionsWithMaterials.length < sessions.length) {
           errors.push('All sessions must have session materials associated with them')
         }
       }
@@ -315,13 +306,18 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     pagination: Pagination,
   ): Promise<{ totalCount: number; pages: number; items: ProgramSummaryDto[] }> {
     const whereClause = filter.toWhereClause()
-    const relations: string[] = []
+    const relations: string[] = ['sessions'] // Add sessions relation to avoid N+1
 
     const result = await this.findAllWithPagination(whereClause, relations, pagination)
 
-    const items: ProgramSummaryDto[] = await Promise.all(
-      result.items.map(program => this.transformToProgramSummaryDto(program))
-    )
+    const items: ProgramSummaryDto[] = result.items.map(program => ({
+      id: program.id,
+      created_at: program.created_at,
+      title: program.title,
+      price: program.price?.toString() || '0',
+      status: program.status,
+      total_sessions: program.sessions?.length || 0, // Use loaded relation instead of separate query
+    }))
 
     return {
       totalCount: result.totalCount,
@@ -329,23 +325,6 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       items,
     }
   }
-
-  private async transformToProgramSummaryDto(program: ProgramEntity): Promise<ProgramSummaryDto> {
-    const sessionsCount = await this.sessionRepository.count({
-      where: { program: { id: program.id } }
-    })
-
-    return {
-      id: program.id,
-      created_at: program.created_at,
-      title: program.title,
-      price: program.price?.toString() || '0',
-      status: program.status,
-      total_sessions: sessionsCount
-    }
-  }
-
-
 
   async findProgramWithSessions(id: string): Promise<ProgramDetailDto> {
     const program = await this.programRepository.findOne({
@@ -372,13 +351,13 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       created_at: session.created_at,
       session_number: session.session_number,
       title: session.title,
-      total_materials: session.session_material?.files?.length || 0
+      total_materials: session.session_material?.files?.length || 0,
     }))
 
     // Get signed URLs for program images using helper method
     const [course_card_photo_url, course_details_gif_url] = await Promise.all([
       this.getSignedUrlForField(program.course_card_photo, 'images'),
-      this.getSignedUrlForField(program.course_details_gif, 'images')
+      this.getSignedUrlForField(program.course_details_gif, 'images'),
     ])
 
     return {
@@ -398,13 +377,16 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       status: program.status,
       tags: program.tags.map(tag => ({
         id: tag.id,
-        name: tag.name
+        name: tag.name,
       })),
-      sessions: transformedSessions
+      sessions: transformedSessions,
     }
   }
 
-  private async getSignedUrlForField(filePath: string | null, location: string): Promise<string | null> {
+  private async getSignedUrlForField(
+    filePath: string | null,
+    location: string,
+  ): Promise<string | null> {
     if (!filePath) return null
     return this.storageService.generateSignedUrl(filePath, location, 5760) // 4 days
   }

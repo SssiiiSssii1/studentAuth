@@ -1,3 +1,11 @@
+import { CustomConfigService } from '@common/config/config.service'
+import { AbstractResponse } from '@common/helpers/nest.helper'
+import { EmailService } from '@common/services/email.service'
+import { HashService } from '@common/services/hashing.service'
+import { JwtService } from '@common/services/jwt.service'
+import { AdminEntity } from '@modules/admin/entities/admin.entity'
+import { AdminService } from '@modules/admin/services/admin.service'
+import { RefreshTokenService } from '@modules/refresh-token/services/refreshToken.service'
 import {
     BadRequestException,
     ConflictException,
@@ -5,17 +13,9 @@ import {
     NotFoundException,
     UnauthorizedException,
 } from '@nestjs/common'
-import { JwtService } from '@common/services/jwt.service'
-import { CustomConfigService } from '@common/config/config.service'
-import { AbstractResponse } from '@common/helpers/nest.helper'
-import { EmailService } from '@common/services/email.service'
-import { HashService } from '@common/services/hashing.service'
-import { AdminService } from '@modules/admin/services/admin.service'
-import { AdminEntity } from '@modules/admin/entities/admin.entity'
-import { RefreshTokenService } from '@modules/refresh-token/services/refreshToken.service'
+import { randomBytes } from 'crypto'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
-import { ForgetPasswordDTO } from '../dtos/forgetPasswordDTO.DTO'
 import { LoginDTO } from '../dtos/login.DTO'
 import { RequestPasswordResetOtpDto, ResetPasswordWithOtpDto } from '../dtos/reset-password-otp.dto'
 
@@ -41,10 +41,10 @@ export class AuthService {
     ) { }
 
     async login(loginDto: LoginDTO, res: AbstractResponse): Promise<LoginResponse> {
-        const target = await this.adminService.findByEmail(loginDto.email)
-        const isMatch = await this.hashService.compare(loginDto.password, target?.password ?? '')
+        const target = await this.adminService.findOneBy({ email: loginDto.email })
+        const isMatch = await this.hashService.compare(loginDto.password, target.password)
 
-        if (!target || !isMatch) {
+        if (!isMatch) {
             throw new UnauthorizedException('Invalid credentials')
         }
 
@@ -99,8 +99,7 @@ export class AuthService {
     }
 
     async changePassword(email: string, data: ChangePassword) {
-        const admin = await this.adminService.findByEmail(email)
-        if (!admin) throw new UnauthorizedException({ message: 'Admin not found' })
+        const admin = await this.adminService.findOneBy({ email })
 
         const isMatch = await this.hashService.compare(data.oldPass, admin.password)
         if (!isMatch) throw new UnauthorizedException({ message: 'Wrong old password' })
@@ -113,14 +112,17 @@ export class AuthService {
     }
 
     async changeEmail(currentEmail: string, data: ChangeEmailDTO): Promise<{ message: string }> {
-        const isExist = await this.adminService.findByEmail(data.newEmail)
-        if (isExist) throw new ConflictException('Email already exists')
-
-        const admin = await this.adminService.findByEmail(currentEmail)
-        if (!admin) throw new NotFoundException('Admin not found')
-
-        if (data.confirmNewEmail !== data.newEmail)
+        if (data.confirmNewEmail !== data.newEmail) {
             throw new BadRequestException({ message: 'New Email and confirmation do not match' })
+        }
+
+        // Skip if trying to change to same email
+        if (currentEmail === data.newEmail) {
+            return { message: 'Email updated successfully' }
+        }
+
+        const isExist = await this.adminService.findOneBy({ email: data.newEmail })
+        if (isExist) throw new ConflictException('Email already exists')
 
         await this.adminService.updateBy({ email: currentEmail }, { email: data.newEmail })
 
@@ -128,12 +130,10 @@ export class AuthService {
     }
 
     async requestPasswordResetOtp(data: RequestPasswordResetOtpDto): Promise<{ message: string }> {
-        const admin = await this.adminService.findByEmail(data.email)
-        if (!admin) throw new NotFoundException('Admin not found')
-
-        // Generate 6-digit OTP
-        const otp = Math.floor(100000 + Math.random() * 900000).toString()
-        const expires = new Date(Date.now() + 10 * 60 * 1000) // 10 minutes
+        const admin = await this.adminService.findOneBy({ email: data.email })
+        const randomNum = parseInt(randomBytes(4).toString('hex'), 16)
+        const otp = (100000 + (randomNum % 900000)).toString()
+        const expires = new Date(Date.now() + 10 * 60 * 1000)
 
         await this.adminService.updateBy(
             { email: data.email },
@@ -153,9 +153,9 @@ export class AuthService {
             throw new BadRequestException({ message: 'New password and confirmation do not match' })
         }
 
-        const admin = await this.adminService.findByResetToken(data.otp)
+        const admin = await this.adminService.findOneBy({ reset_pass_token: data.otp })
 
-        if (!admin || !admin.reset_pass_expires || admin.reset_pass_expires < new Date()) {
+        if (!admin.reset_pass_expires || admin.reset_pass_expires < new Date()) {
             throw new UnauthorizedException({ message: 'Invalid or expired OTP' })
         }
 
@@ -173,23 +173,8 @@ export class AuthService {
         return { message: 'Password has been reset successfully' }
     }
 
-    // Legacy method for backward compatibility
-    async requestPasswordReset(email: string): Promise<{ message: string }> {
-        return this.requestPasswordResetOtp({ email })
-    }
-
-    // Legacy method for backward compatibility
-    async resetPassword(token: string, body: ForgetPasswordDTO): Promise<{ message: string }> {
-        return this.resetPasswordWithOtp({
-            otp: token,
-            newPassword: body.newPassword,
-            confirmNewPassword: body.confirmNewPassword,
-        })
-    }
-
     async validatePassword(email: string, guess: string): Promise<{ message: string }> {
-        const admin = await this.adminService.findByEmail(email)
-        if (!admin) throw new UnauthorizedException({ message: 'User not found' })
+        const admin = await this.adminService.findOneBy({ email })
 
         const isMatch = await this.hashService.compare(guess, admin.password)
         if (!isMatch) throw new UnauthorizedException({ message: 'Invalid password' })

@@ -99,16 +99,35 @@ export class CustomConfigService {
   }
 
   getJwtExpiresIn(): string {
-    return this.get<string>('JWT_EXPIRES_IN', '15m')
+    const expiresIn = this.get<string>('JWT_EXPIRES_IN')
+    if (!expiresIn) {
+      throw new Error('JWT_EXPIRES_IN environment variable is required')
+    }
+    return expiresIn
   }
 
   getRefershTokenSecret(): string {
     const refreshSecret = this.configService.get<string>('REFRESH_TOKEN_SECRET')
-    return refreshSecret || this.getJwtSecret()
+    if (!refreshSecret) {
+      throw new Error('REFRESH_TOKEN_SECRET environment variable is required')
+    }
+    return refreshSecret
+  }
+
+  getRefreshExpiresIn(): string {
+    const refreshExpiresIn = this.get<string>('REFRESH_TOKEN_EXPIRES_IN')
+    if (!refreshExpiresIn) {
+      throw new Error('REFRESH_TOKEN_EXPIRES_IN environment variable is required')
+    }
+    return refreshExpiresIn
   }
 
   getRestTokenExpireAt(): string {
-    return this.get<string>('RESET_TOKEN_EXPIRES_IN', '10m')
+    const resetTokenExpireAt = this.get<string>('RESET_TOKEN_EXPIRES_IN')
+    if (!resetTokenExpireAt) {
+      throw new Error('RESET_TOKEN_EXPIRES_IN environment variable is required')
+    }
+    return resetTokenExpireAt
   }
 
   // Redis Configuration
@@ -180,5 +199,36 @@ export class CustomConfigService {
       throw new Error('ADMIN_PASSWORD environment variable is required')
     }
     return password
+  }
+
+  // Mail Configuration
+  getMailHost(): string {
+    const host = this.configService.get<string>('MAIL_HOST');
+    if (!host) throw new Error('MAIL_HOST environment variable is required');
+    return host;
+  }
+
+  getMailPort(): number {
+    const port = this.configService.get<string>('MAIL_PORT');
+    if (!port) throw new Error('MAIL_PORT environment variable is required');
+    return parseInt(port, 10);
+  }
+
+  getMailUser(): string {
+    const user = this.configService.get<string>('MAIL_USER');
+    if (!user) throw new Error('MAIL_USER environment variable is required');
+    return user;
+  }
+
+  getMailPass(): string {
+    const pass = this.configService.get<string>('MAIL_PASS');
+    if (!pass) throw new Error('MAIL_PASS environment variable is required');
+    return pass;
+  }
+
+  getMailFrom(): string {
+    const from = this.configService.get<string>('MAIL_FROM');
+    if (!from) throw new Error('MAIL_FROM environment variable is required');
+    return from;
   }
 }

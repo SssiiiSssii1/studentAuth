@@ -68,7 +68,7 @@ export class JwtService extends MainJwtService {
       case 'refresh':
         return {
           secret: this.configService.getRefershTokenSecret(),
-          expiresIn: this.getRefershTTLForMobile(),
+          expiresIn: this.getRefreshExpiresIn(),
         }
       case 'password_reset':
         return {
@@ -103,16 +103,12 @@ export class JwtService extends MainJwtService {
       default:
         return {
           secret: this.configService.getJwtSecret(),
-          ignoreExpiration: true,
+          ignoreExpiration: false,
         }
     }
   }
 
-  getRefershTTLForWeb(): string {
-    return this.configService.get('TTL_REFRESH_TOKEN_FOR_WEB', '15m') // 15 minutes for web
-  }
-
-  getRefershTTLForMobile(): string {
-    return this.configService.get('TTL_REFRESH_TOKEN_FOR_MOBILE', '2w') // 2 weeks for mobile
+  getRefreshExpiresIn(): string {
+    return this.configService.getRefreshExpiresIn()
   }
 }

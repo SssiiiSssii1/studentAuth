@@ -22,7 +22,11 @@ import { ProgramService } from './services/program.service'
     UploadsModule,
   ],
   controllers: [ProgramController],
-  providers: [ProgramRepository, ProgramService, UploadRepository],
+  providers: [
+    ProgramRepository,
+    ProgramService,
+    UploadRepository,
+  ],
   exports: [ProgramRepository, ProgramService],
 })
 export class ProgramsModule { }

@@ -8,13 +8,4 @@ export class AdminService extends AbstractService<AdminEntity> {
     constructor(private adminRepo: AdminRepo) {
         super(adminRepo);
     }
-
-    async findByEmail(email: string): Promise<AdminEntity | null> {
-        return await this.adminRepo.findByEmail(email);
-    }
-
-    async findByResetToken(token: string): Promise<AdminEntity | null> {
-        return await this.adminRepo.findByResetToken(token);
-    }
-
 }

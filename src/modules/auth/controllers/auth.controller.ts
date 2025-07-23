@@ -1,5 +1,5 @@
-import { Body, Controller, Get, HttpCode, Patch, Post, Query, Req, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, UseGuards } from '@nestjs/common'
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { GetCurrentUser, GetCurrentUserId } from '../../../common/decorators/CurrentUser.decorator'
 import { Public } from '../../../common/decorators/Public.decorator'
 import { AccessTokenGuard } from '../../../common/guards/access-token.guard'
@@ -10,7 +10,6 @@ import { WrapperType } from '../../../common/types/wrapper.type'
 import { AuthService, LoginResponse } from '../Services/auth.service'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
-import { ForgetPasswordDTO } from '../dtos/forgetPasswordDTO.DTO'
 import { LoginDTO } from '../dtos/login.DTO'
 import { RequestPasswordResetOtpDto, ResetPasswordWithOtpDto } from '../dtos/reset-password-otp.dto'
 
@@ -209,32 +208,6 @@ export class AuthController {
   })
   async resetPasswordWithOtp(@Body() data: ResetPasswordWithOtpDto) {
     return await this.authService.resetPasswordWithOtp(data)
-  }
-
-  // Legacy endpoints for backward compatibility
-  @Public()
-  @Post('forgot-password')
-  @ApiOperation({
-    summary: 'Request password reset (Legacy)',
-    description: 'Legacy endpoint - use request-password-reset-otp instead',
-  })
-  async requestPasswordReset(@Body('email') email: string) {
-    return await this.authService.requestPasswordReset(email)
-  }
-
-  @Public()
-  @Post('reset-password')
-  @ApiOperation({
-    summary: 'Reset password (Legacy)',
-    description: 'Legacy endpoint - use reset-password-with-otp instead',
-  })
-  @ApiQuery({
-    name: 'token',
-    required: true,
-    description: 'Reset token (now expects OTP)',
-  })
-  async resetPassword(@Query('token') token: string, @Body() body: ForgetPasswordDTO) {
-    return await this.authService.resetPassword(token, body)
   }
 
   @UseGuards(AccessTokenGuard)

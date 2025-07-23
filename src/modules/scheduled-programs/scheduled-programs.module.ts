@@ -8,7 +8,12 @@ import { SessionsModule } from '../sessions/sessions.module'
 import { ScheduledProgramController } from './controllers/scheduled-program.controller'
 import { ScheduledProgramEntity } from './entities/scheduled-program.entity'
 import { ScheduledProgramRepository } from './repositories/scheduled-program.repository'
+import { ScheduledProgramInstructorService } from './services/scheduled-program-instructor.service'
+import { ScheduledProgramPricingService } from './services/scheduled-program-pricing.service'
 import { ScheduledProgramStatusService } from './services/scheduled-program-status.service'
+import { ScheduledProgramTransformationService } from './services/scheduled-program-transformation.service'
+import { ScheduledProgramValidationService } from './services/scheduled-program-validation.service'
+import { ScheduledSessionManagementService } from './services/scheduled-session-management.service'
 import { ScheduledProgramService } from './services/scheduled-program.service'
 
 @Module({
@@ -24,11 +29,21 @@ import { ScheduledProgramService } from './services/scheduled-program.service'
   providers: [
     ScheduledProgramRepository,
     ScheduledProgramService,
+    ScheduledProgramValidationService,
+    ScheduledSessionManagementService,
+    ScheduledProgramPricingService,
+    ScheduledProgramTransformationService,
+    ScheduledProgramInstructorService,
     ScheduledProgramStatusService,
   ],
   exports: [
     ScheduledProgramRepository,
     ScheduledProgramService,
+    ScheduledProgramValidationService,
+    ScheduledSessionManagementService,
+    ScheduledProgramPricingService,
+    ScheduledProgramTransformationService,
+    ScheduledProgramInstructorService,
     ScheduledProgramStatusService,
   ],
 })
