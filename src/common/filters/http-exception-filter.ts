@@ -9,6 +9,7 @@ import {
 } from '@nestjs/common'
 import { ValidationError } from 'class-validator'
 import { FastifyReply, FastifyRequest } from 'fastify'
+import { CustomConfigService } from '../config/config.service'
 import { DiscordNotificationService } from '../services/discord-notification.service'
 
 interface ErrorResponse {
@@ -24,6 +25,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
   constructor(
     @Inject(DiscordNotificationService)
     private readonly discordService: DiscordNotificationService,
+    @Inject(CustomConfigService)
+    private readonly configService: CustomConfigService,
   ) { }
 
   catch(exception: unknown, host: ArgumentsHost): void {
@@ -50,7 +53,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       userAgent: request.headers['user-agent'],
       ip: this.getClientIp(request),
       duration: Date.now() - startTime,
-      environment: process.env.NODE_ENV || 'development',
+      environment: this.configService.getNodeEnv(),
     }
 
     this.discordService.sendErrorAlert(exception, enhancedContext)

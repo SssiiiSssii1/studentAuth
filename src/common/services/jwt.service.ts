@@ -2,7 +2,6 @@ import { Inject, Injectable } from '@nestjs/common'
 import { JwtSignOptions, JwtService as MainJwtService } from '@nestjs/jwt'
 import { CustomConfigService } from '../config/config.service'
 import { TokenPayload } from '../types/token.type'
-import { AdminEntity } from '../../modules/Admin/Domian/Entities/admin.entity'
 
 type TokenType = 'access' | 'refresh' | 'password_reset'
 
@@ -17,10 +16,7 @@ export class JwtService extends MainJwtService {
    * @param type Token type (e.g., 'access', 'refresh', 'password_reset')
    * @returns Signed JWT token
    */
-  generateToken<T extends object = TokenPayload>(
-    userPayload: T,
-    type: TokenType,
-  ): string {
+  generateToken<T extends object = TokenPayload>(userPayload: T, type: TokenType): string {
     const options: JwtSignOptions = this.getTokenOptions(type)
     return this.sign(userPayload, options)
   }
@@ -31,10 +27,7 @@ export class JwtService extends MainJwtService {
    * @param type Token type (e.g., 'access', 'refresh', 'password_reset')
    * @returns Decoded payload or null if invalid
    */
-  verifyToken<T extends object = TokenPayload>(
-    token: string,
-    type: TokenType,
-  ): T | null {
+  verifyToken<T extends object = TokenPayload>(token: string, type: TokenType): T | null {
     try {
       return this.verify<T>(token, this.getVerificationOptions(type))
     } catch (err) {
@@ -48,7 +41,7 @@ export class JwtService extends MainJwtService {
    * @param type Token type (e.g., 'access', 'refresh', 'password_reset')
    * @returns TokenPayload object
    */
-  generateTokenPayload(user: AdminEntity, type: TokenType): TokenPayload {
+  generateTokenPayload(user: any, type: TokenType): TokenPayload {
     // Extract first and last name from fullName if available
     const nameParts = user.fullName ? user.fullName.split(' ') : ['', '']
     const firstName = nameParts[0] || ''

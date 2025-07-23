@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, Injectable, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { Role } from '../../modules/Auth/Domain/Enums/role.enum';
+import { Role } from '../../modules/auth/role.enum';
 
 export const ROLES_KEY = 'roles';
 

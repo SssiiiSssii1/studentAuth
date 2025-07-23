@@ -6,7 +6,7 @@ export class CustomConfigService {
   constructor(private configService: ConfigService) { }
 
   isDev(): boolean {
-    return this.getAppEnv() === 'DEV'
+    return this.getNodeEnv() === 'development'
   }
 
   get<T>(key: string, def?: T): T {
@@ -19,6 +19,7 @@ export class CustomConfigService {
     return value === 'true' ? true : value === 'false' ? false : def
   }
 
+  // Application Configuration
   getHost(): string {
     return this.get<string>('HOST', '0.0.0.0')
   }
@@ -31,32 +32,70 @@ export class CustomConfigService {
     return this.get<string>('APP_ENV', 'DEV')
   }
 
+  getNodeEnv(): string {
+    return this.get<string>('NODE_ENV', 'development')
+  }
+
+  // Database Configuration - No defaults for security
   getDbHost(): string {
-    return this.get<string>('DB_HOST', '')
+    const host = this.configService.get<string>('DB_HOST')
+    if (!host) {
+      throw new Error('DB_HOST environment variable is required')
+    }
+    return host
   }
 
   getDbPort(): string {
-    return this.get<string>('DB_PORT', '')
+    const port = this.configService.get<string>('DB_PORT')
+    if (!port) {
+      throw new Error('DB_PORT environment variable is required')
+    }
+    return port
   }
 
   getDbUserName(): string {
-    return this.get<string>('DB_USERNAME', '')
+    const username = this.configService.get<string>('DB_USERNAME')
+    if (!username) {
+      throw new Error('DB_USERNAME environment variable is required')
+    }
+    return username
   }
 
   getDbPassword(): string {
-    return this.get<string>('DB_PASSWORD', '')
+    const password = this.configService.get<string>('DB_PASSWORD')
+    if (!password) {
+      throw new Error('DB_PASSWORD environment variable is required')
+    }
+    return password
   }
 
   getDbName(): string {
-    return this.get<string>('DB_DATABASE', '')
+    const dbName = this.configService.get<string>('DB_DATABASE')
+    if (!dbName) {
+      throw new Error('DB_NAME environment variable is required')
+    }
+    return dbName
   }
 
   getDbType(): string {
-    return this.get<string>('DB_TYPE', '')
+    const dbType = this.configService.get<string>('DB_TYPE')
+    if (!dbType) {
+      throw new Error('DB_TYPE environment variable is required')
+    }
+    return dbType
   }
 
+  getDbSync(): boolean {
+    return this.getBoolean('DB_SYNCHRONIZE', false)
+  }
+
+  // JWT Configuration - No defaults for security
   getJwtSecret(): string {
-    return this.get<string>('JWT_SECRET', '')
+    const secret = this.configService.get<string>('JWT_SECRET')
+    if (!secret) {
+      throw new Error('JWT_SECRET environment variable is required')
+    }
+    return secret
   }
 
   getJwtExpiresIn(): string {
@@ -64,51 +103,82 @@ export class CustomConfigService {
   }
 
   getRefershTokenSecret(): string {
-    return this.get<string>('REFRESH_TOKEN_SECRET', this.getJwtSecret())
+    const refreshSecret = this.configService.get<string>('REFRESH_TOKEN_SECRET')
+    return refreshSecret || this.getJwtSecret()
   }
 
   getRestTokenExpireAt(): string {
     return this.get<string>('RESET_TOKEN_EXPIRES_IN', '10m')
   }
 
-  getDbSync(): boolean {
-    return this.getBoolean('DB_SYNCHRONIZE', false)
-  }
-
+  // Redis Configuration
   getRedisUrl(): string {
     return this.get<string>('REDIS_URL', 'redis://localhost:6379')
   }
 
+  // S3 Configuration - No defaults for security
   getS3Region(): string {
-    return this.get('S3_REGION', 'us-east-1')
+    const region = this.configService.get<string>('S3_REGION')
+    if (!region) {
+      throw new Error('S3_REGION environment variable is required')
+    }
+    return region
   }
 
   getS3BucketName(): string {
-    return this.get('S3_BUCKET_NAME', 'test-bucket')
+    const bucketName = this.configService.get<string>('S3_BUCKET_NAME')
+    if (!bucketName) {
+      throw new Error('S3_BUCKET_NAME environment variable is required')
+    }
+    return bucketName
   }
 
   getS3AccessKeyId(): string {
-    return this.get('S3_ACCESS_KEY', '')
+    const accessKey = this.configService.get<string>('S3_ACCESS_KEY')
+    if (!accessKey) {
+      throw new Error('S3_ACCESS_KEY environment variable is required')
+    }
+    return accessKey
   }
 
   getS3SecretAccessKey(): string {
-    return this.get('S3_SECRET_KEY', '')
+    const secretKey = this.configService.get<string>('S3_SECRET_KEY')
+    if (!secretKey) {
+      throw new Error('S3_SECRET_KEY environment variable is required')
+    }
+    return secretKey
   }
 
   getS3_ENDPOINT(): string {
-    return this.get('S3_ENDPOINT', 'http://localhost:9000')
+    const endpoint = this.configService.get<string>('S3_ENDPOINT')
+    if (!endpoint) {
+      throw new Error('S3_ENDPOINT environment variable is required')
+    }
+    return endpoint
   }
 
+  // Admin Configuration - No defaults for security
   getAdminEmail(): string {
-    return this.get<string>('ADMIN_EMAIL', '')
+    const email = this.configService.get<string>('ADMIN_EMAIL')
+    if (!email) {
+      throw new Error('ADMIN_EMAIL environment variable is required')
+    }
+    return email
   }
 
   getAdminFullName(): string {
-    return this.get<string>('ADMIN_FULL_NAME', '')
+    const fullName = this.configService.get<string>('ADMIN_FULL_NAME')
+    if (!fullName) {
+      throw new Error('ADMIN_FULL_NAME environment variable is required')
+    }
+    return fullName
   }
 
   getAdminPassword(): string {
-    return this.get<string>('ADMIN_PASSWORD', '')
+    const password = this.configService.get<string>('ADMIN_PASSWORD')
+    if (!password) {
+      throw new Error('ADMIN_PASSWORD environment variable is required')
+    }
+    return password
   }
-
 }
