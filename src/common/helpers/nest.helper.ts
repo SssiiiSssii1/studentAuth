@@ -2,7 +2,7 @@ import { createParamDecorator, ExecutionContext } from '@nestjs/common'
 import type { HttpArgumentsHost } from '@nestjs/common/interfaces'
 import { AbstractHttpAdapter } from '@nestjs/core'
 import { ExecutionContextToAbstractResponsePipe } from '../pipes/ctx-to-abstract-response.pipe'
-import { ServerResponse } from '../types/server.type'
+import { ServerResponse, ServerRequest } from '../types/server.type'
 
 export class AbstractResponse {
   // Note that this isn't a provider
@@ -35,19 +35,25 @@ export class AbstractResponse {
   }
 
   /** Define the Cookie on the supplied response object. */
-  // setCookie(
-  //   name: string,
-  //   value: string,
-  //   options: Parameters<ServerResponse['setCookie']>[2] = {},
-  // ): this {
-  //   this.httpCtx.getResponse<ServerResponse>().setCookie(name, value, options)
-  //   return this
-  // }
+  setCookie(
+    name: string,
+    value: string,
+    options: any = {},
+  ): this {
+    (this.httpCtx.getResponse<ServerResponse>() as any).setCookie(name, value, options)
+    return this
+  }
 
-  // /** get Cookie from the supplied request object. */
-  // getCookie(name: string): string | undefined {
-  //   return this.httpCtx.getRequest<ServerResponse>().cookies[name]
-  // }
+  /** Clear Cookie from the supplied response object. */
+  clearCookie(name: string, options: any = {}): this {
+    (this.httpCtx.getResponse<ServerResponse>() as any).clearCookie(name, options)
+    return this
+  }
+
+  /** Get Cookie from the supplied request object. */
+  getCookie(name: string): string | undefined {
+    return (this.httpCtx.getRequest<ServerRequest>() as any).cookies?.[name]
+  }
 }
 
 const GetExecutionContext = createParamDecorator(

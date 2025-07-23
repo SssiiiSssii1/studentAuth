@@ -59,6 +59,18 @@ export class CustomConfigService {
     return this.get<string>('JWT_SECRET', '')
   }
 
+  getJwtExpiresIn(): string {
+    return this.get<string>('JWT_EXPIRES_IN', '15m')
+  }
+
+  getRefershTokenSecret(): string {
+    return this.get<string>('REFRESH_TOKEN_SECRET', this.getJwtSecret())
+  }
+
+  getRestTokenExpireAt(): string {
+    return this.get<string>('RESET_TOKEN_EXPIRES_IN', '10m')
+  }
+
   getDbSync(): boolean {
     return this.getBoolean('DB_SYNCHRONIZE', false)
   }
