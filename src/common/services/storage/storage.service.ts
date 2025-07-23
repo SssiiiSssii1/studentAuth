@@ -14,7 +14,8 @@ import {
     StorageProviderType,
 } from './storage.constants'
 
-const defaultLocation: StorageLocationsType = StorageLocationsEnum.DEFAULT_CONTAINER
+const defaultLocation: StorageLocationsType =
+    StorageLocationsEnum.DEFAULT_CONTAINER
 
 @Injectable()
 export class StorageService {
@@ -34,8 +35,12 @@ export class StorageService {
         const storageType = StorageProviderType.S3
         const nodeEnv = this.configService.getAppEnv()
 
-        this.logger.log(`Initializing S3-compatible storage provider: ${storageType}`)
-        this.logger.log(`Environment: ${nodeEnv} (${nodeEnv === 'DEV' ? 'MinIO' : 'AWS S3'})`)
+        this.logger.log(
+            `Initializing S3-compatible storage provider: ${storageType}`,
+        )
+        this.logger.log(
+            `Environment: ${nodeEnv} (${nodeEnv === 'DEV' ? 'MinIO' : 'AWS S3'})`,
+        )
 
         try {
             // Always use S3-compatible provider (MinIO for dev, AWS S3 for prod)
@@ -97,13 +102,20 @@ export class StorageService {
                 file.mimetype,
             )
 
-            const fileUrl = await this.provider.generateSignedUrl(filePath, options.location, 5760) // 4 days
+            const fileUrl = await this.provider.generateSignedUrl(
+                filePath,
+                options.location,
+                5760,
+            ) // 4 days
 
             this.metrics[`upload_${options.entityType}_${options.fileType}`] =
-                (this.metrics[`upload_${options.entityType}_${options.fileType}`] || 0) +
+                (this.metrics[`upload_${options.entityType}_${options.fileType}`] ||
+                    0) +
                 (Date.now() - start)
 
-            this.logger.log(`📤 File uploaded: ${options.entityType}:${options.entityId} → ${filePath}`)
+            this.logger.log(
+                `📤 File uploaded: ${options.entityType}:${options.entityId} → ${filePath}`,
+            )
 
             return {
                 success: true,
@@ -133,13 +145,17 @@ export class StorageService {
         const promises = files.map((file, index) =>
             this.uploadFile(file, {
                 ...options,
-                customFileName: options.customFileName ? `${options.customFileName}_${index}` : undefined,
+                customFileName: options.customFileName
+                    ? `${options.customFileName}_${index}`
+                    : undefined,
             }),
         )
 
         const results = await Promise.allSettled(promises)
         const fileResults = results.map(result =>
-            result.status === 'fulfilled' ? result.value : { success: false, error: 'Upload failed' },
+            result.status === 'fulfilled'
+                ? result.value
+                : { success: false, error: 'Upload failed' },
         )
 
         const successCount = fileResults.filter(r => r.success).length
@@ -164,7 +180,11 @@ export class StorageService {
         try {
             if (!filePath) return null
 
-            return await this.provider.generateSignedUrl(filePath, location, expiresInMinutes)
+            return await this.provider.generateSignedUrl(
+                filePath,
+                location,
+                expiresInMinutes,
+            )
         } catch (error: any) {
             this.logger.error(`❌ File URL generation failed: ${filePath}`, error)
             return null
@@ -212,7 +232,8 @@ export class StorageService {
         // Attach URLs to entities
         entities.forEach(entity => {
             if (entity[pathField]) {
-                (entity as any)[urlField] = urlMap.get(entity[pathField] as string) || null
+                (entity as any)[urlField] =
+                    urlMap.get(entity[pathField] as string) || null
             }
         })
 
@@ -222,7 +243,10 @@ export class StorageService {
     }
 
     // 🗑️ UNIVERSAL FILE DELETION (Single)
-    async deleteEntityFile(filePath: string, location: StorageLocationsType): Promise<boolean> {
+    async deleteEntityFile(
+        filePath: string,
+        location: StorageLocationsType,
+    ): Promise<boolean> {
         try {
             const result = await this.provider.deleteFile(filePath, location)
 
@@ -242,7 +266,9 @@ export class StorageService {
         filePaths: string[],
         location: StorageLocationsType,
     ): Promise<number> {
-        const promises = filePaths.map(path => this.deleteEntityFile(path, location))
+        const promises = filePaths.map(path =>
+            this.deleteEntityFile(path, location),
+        )
         const results = await Promise.allSettled(promises)
 
         const successCount = results.filter(
@@ -283,7 +309,7 @@ export class StorageService {
             allowedTypes?: string[]
             maxSize?: number
             pathPattern?: string
-        }
+        },
     ) {
         const uploadResult = await this.uploadFile(file, options)
 
@@ -305,8 +331,6 @@ export class StorageService {
         }
     }
 
-    // ================== LEGACY METHODS (for backward compatibility) ==================
-
     /**
      * Delete a file from storage
      */
@@ -320,13 +344,20 @@ export class StorageService {
             this.metrics[`delete_${storageLocation}`] =
                 (this.metrics[`delete_${storageLocation}`] || 0) + (Date.now() - start)
             if (result) {
-                this.logger.log(`Successfully deleted ${identifier} from ${storageLocation}`)
+                this.logger.log(
+                    `Successfully deleted ${identifier} from ${storageLocation}`,
+                )
             } else {
-                this.logger.warn(`File ${identifier} did not exist in ${storageLocation}`)
+                this.logger.warn(
+                    `File ${identifier} did not exist in ${storageLocation}`,
+                )
             }
             return result
         } catch (error) {
-            this.logger.error(`Failed to delete ${identifier} from ${storageLocation}`, error)
+            this.logger.error(
+                `Failed to delete ${identifier} from ${storageLocation}`,
+                error,
+            )
             return false
         }
     }
@@ -350,12 +381,19 @@ export class StorageService {
     ): Promise<Buffer> {
         const start = Date.now()
         try {
-            const buffer = await this.provider.readFileToBuffer(identifier, storageLocation)
+            const buffer = await this.provider.readFileToBuffer(
+                identifier,
+                storageLocation,
+            )
             this.metrics[`read_buffer_${storageLocation}`] =
-                (this.metrics[`read_buffer_${storageLocation}`] || 0) + (Date.now() - start)
+                (this.metrics[`read_buffer_${storageLocation}`] || 0) +
+                (Date.now() - start)
             return buffer
         } catch (error) {
-            this.logger.error(`Failed to read ${identifier} from ${storageLocation}`, error)
+            this.logger.error(
+                `Failed to read ${identifier} from ${storageLocation}`,
+                error,
+            )
             throw error
         }
     }
@@ -369,12 +407,19 @@ export class StorageService {
     ): Promise<Readable> {
         const start = Date.now()
         try {
-            const stream = await this.provider.readFileToStream(identifier, storageLocation)
+            const stream = await this.provider.readFileToStream(
+                identifier,
+                storageLocation,
+            )
             this.metrics[`read_stream_${storageLocation}`] =
-                (this.metrics[`read_stream_${storageLocation}`] || 0) + (Date.now() - start)
+                (this.metrics[`read_stream_${storageLocation}`] || 0) +
+                (Date.now() - start)
             return stream
         } catch (error) {
-            this.logger.error(`Failed to stream ${identifier} from ${storageLocation}`, error)
+            this.logger.error(
+                `Failed to stream ${identifier} from ${storageLocation}`,
+                error,
+            )
             throw error
         }
     }
@@ -397,11 +442,15 @@ export class StorageService {
                 mimeType,
             )
             this.metrics[`write_buffer_${storageLocation}`] =
-                (this.metrics[`write_buffer_${storageLocation}`] || 0) + (Date.now() - start)
+                (this.metrics[`write_buffer_${storageLocation}`] || 0) +
+                (Date.now() - start)
             this.logger.debug(`Uploaded ${fileName} to ${storageLocation}`)
             return result
         } catch (error) {
-            this.logger.error(`Failed to write ${fileName} to ${storageLocation}`, error)
+            this.logger.error(
+                `Failed to write ${fileName} to ${storageLocation}`,
+                error,
+            )
             throw error
         }
     }
@@ -424,11 +473,15 @@ export class StorageService {
                 storageLocation,
             )
             this.metrics[`write_stream_${storageLocation}`] =
-                (this.metrics[`write_stream_${storageLocation}`] || 0) + (Date.now() - start)
+                (this.metrics[`write_stream_${storageLocation}`] || 0) +
+                (Date.now() - start)
             this.logger.debug(`Uploaded ${fileName} to ${storageLocation}`)
             return result
         } catch (error) {
-            this.logger.error(`Failed to write stream ${fileName} to ${storageLocation}`, error)
+            this.logger.error(
+                `Failed to write stream ${fileName} to ${storageLocation}`,
+                error,
+            )
             throw error
         }
     }
@@ -441,7 +494,11 @@ export class StorageService {
         storageLocation: StorageLocationsType = defaultLocation,
         expiresInMinutes = 10,
     ): Promise<string> {
-        return this.provider.generateSignedUrlForUpload(fileName, storageLocation, expiresInMinutes)
+        return this.provider.generateSignedUrlForUpload(
+            fileName,
+            storageLocation,
+            expiresInMinutes,
+        )
     }
 
     /**
@@ -451,7 +508,11 @@ export class StorageService {
         fileName: string,
         storageLocation: StorageLocationsType = defaultLocation,
     ): Promise<string> {
-        const signedUrl = await this.provider.generateSignedUrl(fileName, storageLocation, 5760) // 4 days
+        const signedUrl = await this.provider.generateSignedUrl(
+            fileName,
+            storageLocation,
+            5760,
+        ) // 4 days
         return signedUrl || ''
     }
 
@@ -465,7 +526,11 @@ export class StorageService {
         expiresInMinutes = 5760, // 4 days default
     ): Promise<string | null> {
         if (!fileName) return null
-        return this.provider.generateSignedUrl(fileName, storageLocation, expiresInMinutes)
+        return this.provider.generateSignedUrl(
+            fileName,
+            storageLocation,
+            expiresInMinutes,
+        )
     }
 
     /**

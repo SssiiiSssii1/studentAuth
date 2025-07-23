@@ -1,3 +1,5 @@
+import { CustomConfigService } from '@common/config'
+import { LoggingInterceptor } from '@common/interceptors'
 import fastifyCompress from '@fastify/compress'
 import helmet from '@fastify/helmet'
 import fastifyMultipart from '@fastify/multipart'
@@ -5,11 +7,9 @@ import { Logger, ValidationPipe } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
 import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
+import { AppModule } from '@src/app.module'
 import { FastifyReply, FastifyRequest } from 'fastify'
-import { AppModule } from './app.module'
-import { CustomConfigService } from './common/config/config.service'
-
-import { LoggingInterceptor } from './common/interceptors/logging.interceptor'
+import 'tsconfig-paths/register'
 
 process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
   const rejectionLogger = new Logger('UnhandledPromiseRejection')
@@ -71,7 +71,7 @@ async function bootstrap() {
   // Setup Swagger documentation (only in dev mode)
   if (configService.isDev()) {
     const swaggerOptions = {
-      customSiteTitle: 'Srena Delivery API Documentation',
+      customSiteTitle: 'Krakenz Delivery API Documentation',
       customCss: `
         .topbar { display: none; }
         .swagger-ui .info { margin: 20px 0; }
@@ -85,8 +85,8 @@ async function bootstrap() {
     }
 
     const swaggerConfig = new DocumentBuilder()
-      .setTitle('Srena Delivery')
-      .setDescription('Srena Delivery Documentation')
+      .setTitle('Krakenz API')
+      .setDescription('Krakenz API Documentation')
       .setVersion('1.0')
       .addBearerAuth({ type: 'http', scheme: 'bearer', bearerFormat: 'JWT' })
       .addCookieAuth('authentication')
@@ -102,6 +102,7 @@ async function bootstrap() {
   // Start listening
   await app.listen(Number(configService.getPort()), configService.getHost())
   logger.log(`Application is running on: ${await app.getUrl()}`)
+  logger.log(`docs is available on: ${await app.getUrl()}/apidoc`)
 }
 
 bootstrap()

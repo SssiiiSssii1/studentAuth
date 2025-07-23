@@ -1,0 +1,1 @@
+export { ExecutionContextToAbstractResponsePipe } from './ctx-to-abstract-response.pipe' 

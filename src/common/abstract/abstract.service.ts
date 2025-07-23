@@ -176,16 +176,10 @@ export abstract class AbstractService<T extends AbstractEntity> {
     })
   }
 
-  /**
-   * 📊 Count entities
-   */
   async count(conditions: FindOptionsWhere<T> = {}): Promise<number> {
     return await this.repository.count({ where: conditions })
   }
 
-  /**
-   * 🔍 Find one or create if not exists
-   */
   async findOneOrCreate(
     conditions: FindOptionsWhere<T>,
     createDto: DeepPartial<T>,
