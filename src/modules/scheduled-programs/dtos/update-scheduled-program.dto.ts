@@ -7,13 +7,13 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   Min,
   ValidateNested,
-  Matches
 } from 'class-validator'
 
-export class UpdateScheduledSessionDto {
+export class UpdateProgramScheduledSessionDto {
   @ApiPropertyOptional({
     example: '123e4567-e89b-12d3-a456-426614174001',
     description: 'ID of the session to schedule (required for updates)',
@@ -95,12 +95,13 @@ export class UpdateScheduledProgramDto {
   instructor_ids?: string[]
 
   @ApiPropertyOptional({
-    type: [UpdateScheduledSessionDto],
-    description: 'Array of sessions with their updated scheduling details. Use null values to deselect sessions.',
+    type: [UpdateProgramScheduledSessionDto],
+    description:
+      'Array of sessions with their updated scheduling details. Use null values to deselect sessions.',
   })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
-  @Type(() => UpdateScheduledSessionDto)
-  scheduled_sessions?: UpdateScheduledSessionDto[]
+  @Type(() => UpdateProgramScheduledSessionDto)
+  scheduled_sessions?: UpdateProgramScheduledSessionDto[]
 }

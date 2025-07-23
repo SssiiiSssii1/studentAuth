@@ -1,20 +1,29 @@
 import { Injectable } from '@nestjs/common'
 import { PassportStrategy } from '@nestjs/passport'
+import { Request } from 'express'
 import { ExtractJwt, Strategy } from 'passport-jwt'
 import { CustomConfigService } from '../config/config.service'
-import { TokenPayloadDto } from '../types/token.type'
+import { TokenPayload } from '../types/token.type'
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
   constructor(private customConfigService: CustomConfigService) {
     super({
-      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      jwtFromRequest: ExtractJwt.fromExtractors([
+        ExtractJwt.fromAuthHeaderAsBearerToken(),
+        (req: Request) => {
+          return req?.cookies?.access_token || null
+        },
+      ]),
       ignoreExpiration: false,
       secretOrKey: customConfigService.getJwtSecret(),
     })
   }
 
-  async validate(payload: TokenPayloadDto) {
-    return { id: payload.sub, ...payload }
+  async validate(payload: TokenPayload) {
+    return {
+      id: payload.sub,
+      ...payload,
+    }
   }
 }

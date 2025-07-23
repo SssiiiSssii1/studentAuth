@@ -1,6 +1,12 @@
-export { CreateScheduledProgramDto, ScheduledSessionCreationDto } from './create-scheduled-program.dto'
+export {
+  CreateScheduledProgramDto,
+  ScheduledSessionCreationDto,
+} from './create-scheduled-program.dto'
+export { ScheduledProgramDetailDto } from './scheduled-program-details.dto'
 export { ScheduledProgramFilterDto } from './scheduled-program-filter.dto'
 export { ScheduledProgramResponseDto } from './scheduled-program-response.dto'
 export { ScheduledProgramSummaryDto } from './scheduled-program-summary.dto'
-export { ScheduledProgramDetailDto } from './scheduled-program-details.dto'
-export { UpdateScheduledProgramDto } from './update-scheduled-program.dto' 
+export {
+  UpdateProgramScheduledSessionDto,
+  UpdateScheduledProgramDto,
+} from './update-scheduled-program.dto'

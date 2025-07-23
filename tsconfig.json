@@ -32,6 +32,9 @@
       ],
       "@database/*": [
         "src/database/*"
+      ],
+      "@config/*": [
+        "src/config/*"
       ]
     }
   },

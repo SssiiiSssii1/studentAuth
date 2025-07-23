@@ -1,2 +1,3 @@
 export { AccessTokenGuard } from './access-token.guard'
-export { JwtStrategy } from './jwt.strategy'
+export { RefreshTokenGuard } from './refresh-token.guard'
+export { RolesGuard } from './roles.guard'

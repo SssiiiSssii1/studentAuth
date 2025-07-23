@@ -1,0 +1,38 @@
+import { DataSource } from 'typeorm'
+import { CustomConfigService } from '@common/config/config.service'
+import { HashService } from '@common/services/hashing.service'
+import { AdminEntity } from '@modules/admin/entities/admin.entity'
+import { Role } from '@modules/auth/role.enum'
+
+export const seedAdmin = async (
+  dataSource: DataSource,
+  hashService: HashService,
+  configService: CustomConfigService,
+) => {
+  const adminRepo = dataSource.getRepository(AdminEntity)
+
+  const adminEmail = configService.getAdminEmail()
+  const adminFullName = configService.getAdminFullName()
+  const adminPassword = configService.getAdminPassword()
+
+  const existing = await adminRepo.findOneBy({ email: adminEmail })
+  if (existing) {
+    console.log(`Admin with email ${adminEmail} already exists, skipping seeding.`)
+    return
+  }
+
+  const hashedPassword = await hashService.hash(adminPassword)
+
+  const admin = adminRepo.create({
+    email: adminEmail,
+    password: hashedPassword,
+    fullName: adminFullName,
+    role: Role.ADMIN,
+  })
+
+  await adminRepo.save(admin)
+  console.log(`Admin seeded successfully ✅`)
+  console.log(`Email: ${adminEmail}`)
+  console.log(`Name: ${adminFullName}`)
+  console.log('Password: [HIDDEN FOR SECURITY]')
+}
