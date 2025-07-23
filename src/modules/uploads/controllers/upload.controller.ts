@@ -3,24 +3,22 @@ import {
   ClassSerializerInterceptor,
   Controller,
   Delete,
-  Get,
-  NotFoundException,
   Param,
   ParseUUIDPipe,
   Post,
   UseInterceptors,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
-import { UploadEntityType, UploadField } from '../../../common/enums'
-import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
-import { ProgramRepository } from '../../programs/repositories/program.repository'
 import {
-  ConfirmUploadDto,
-  FileDuplicateException,
-  PresignedUrlResponseDto,
-  UploadStatusResponseDto,
-} from '../dtos'
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiParam,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger'
+import { UploadEntityType, UploadField } from '../../../common/enums'
+import { ProgramRepository } from '../../programs/repositories/program.repository'
+import { ConfirmUploadDto, FileDuplicateException, PresignedUrlResponseDto } from '../dtos'
 import { UnifiedUploadService } from '../services'
 
 @ApiTags('uploads')
@@ -123,49 +121,17 @@ export class UploadController {
     return this.unifiedUploadService.confirmUpload(confirmDto)
   }
 
-  @Get('status/:uploadId')
-  @UseInterceptors(CustomCacheInterceptor)
-  @CacheTTL(5 * 60 * 1000) // 5 minutes
-  @ApiOperation({ summary: 'Get upload status by upload ID' })
-  @ApiResponse({
-    status: 200,
-    description: 'Upload status retrieved successfully',
-    type: UploadStatusResponseDto,
+  @Delete('delete/:uploadId')
+  @ApiParam({
+    name: 'uploadId',
+    type: 'string',
+    format: 'uuid',
+    description: 'ID of the upload to delete',
   })
-  async getUploadStatus(
-    @Param('uploadId', ParseUUIDPipe) uploadId: string,
-  ): Promise<UploadStatusResponseDto> {
-    return this.unifiedUploadService.getUploadStatus(uploadId)
-  }
-
-  @Get('test/program/:programId')
-  @ApiOperation({ summary: 'Test endpoint - Get program details to verify file updates' })
-  @ApiResponse({
-    status: 200,
-    description: 'Program details retrieved successfully',
-  })
-  async getTestProgram(@Param('programId', ParseUUIDPipe) programId: string) {
-    const program = await this.programRepository.findOneBy({ id: programId })
-
-    if (!program) {
-      throw new NotFoundException('Program not found')
-    }
-
-    return program
-  }
-
-  @Delete(':uploadId')
-  @ApiOperation({ summary: 'Delete an uploaded file' })
+  @ApiOperation({ summary: 'Delete file by upload ID' })
   @ApiResponse({
     status: 200,
     description: 'File deleted successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'File deleted successfully' },
-      },
-    },
   })
   @ApiResponse({
     status: 404,
@@ -175,72 +141,5 @@ export class UploadController {
     @Param('uploadId', ParseUUIDPipe) uploadId: string,
   ): Promise<{ success: boolean; message: string }> {
     return this.unifiedUploadService.deleteFile(uploadId)
-  }
-
-  @Post('check-bulk-duplicates')
-  @ApiOperation({ summary: 'Check multiple file hashes for duplicates' })
-  @ApiResponse({
-    status: 200,
-    description: 'Bulk duplicate check completed successfully',
-  })
-  async checkBulkDuplicates(@Body() dto: any) {
-    return this.unifiedUploadService.checkBulkDuplicates(dto.fileHashes)
-  }
-
-  @Get('cross-entity-duplicates')
-  @ApiOperation({ summary: 'Find files that are duplicated across entities' })
-  @ApiResponse({
-    status: 200,
-    description: 'Cross-entity duplicates found successfully',
-  })
-  async findCrossEntityDuplicates() {
-    return this.unifiedUploadService.findCrossEntityDuplicates()
-  }
-
-  @Post('cleanup-orphaned-duplicates')
-  @ApiOperation({ summary: 'Clean up orphaned duplicate files' })
-  @ApiResponse({
-    status: 200,
-    description: 'Orphaned duplicates cleaned up successfully',
-  })
-  async cleanupOrphanedDuplicates() {
-    return this.unifiedUploadService.cleanupOrphanedDuplicates()
-  }
-
-  @Get('duplicate-statistics')
-  @ApiOperation({ summary: 'Get duplicate file statistics' })
-  @ApiResponse({
-    status: 200,
-    description: 'Duplicate statistics retrieved successfully',
-  })
-  @UseInterceptors(CustomCacheInterceptor)
-  @CacheTTL(300)
-  async getDuplicateStatistics() {
-    return this.unifiedUploadService.getDuplicateStatistics()
-  }
-
-  @Post('check-file-similarity')
-  @ApiOperation({ summary: 'Check similarity between two files' })
-  @ApiResponse({
-    status: 200,
-    description: 'File similarity check completed successfully',
-  })
-  async checkFileSimilarity(@Body() dto: any) {
-    return this.unifiedUploadService.validateFilesSimilarity(dto.file1Hash, dto.file2Hash)
-  }
-
-  @Post('prevent-duplicate-check')
-  @ApiOperation({ summary: 'Check if upload should be prevented due to duplicates' })
-  @ApiResponse({
-    status: 200,
-    description: 'Duplicate prevention check completed successfully',
-  })
-  async preventDuplicateCheck(@Body() dto: any) {
-    return this.unifiedUploadService.preventDuplicateUpload(
-      dto.fileHash,
-      dto.entityType,
-      dto.entityId,
-      dto.field,
-    )
   }
 }

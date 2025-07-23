@@ -891,12 +891,11 @@ export class UnifiedUploadService {
 
           this.logger.log(`Duplicate file handled successfully: ${uploadId}`)
 
-          // DO NOT update target entity here - only during confirmation
           return {
             uploadId,
-            presignedUrl: '', // Not needed for direct upload
+            presignedUrl: '',
             filePath: originalFile.file_path,
-            expiresIn: 0, // Not applicable for direct upload
+            expiresIn: 0,
           }
         }
       }
@@ -911,9 +910,6 @@ export class UnifiedUploadService {
       extension: fileExtension,
       validated_at: new Date(),
     })
-
-    // DO NOT update target entity here - only during confirmation
-    // The entity will be updated when confirmUpload is called
 
     this.logger.log(`Direct upload validated successfully: ${uploadId}`)
 
@@ -968,196 +964,5 @@ export class UnifiedUploadService {
 
   private generateFileHash(buffer: Buffer): string {
     return createHash('sha256').update(buffer).digest('hex')
-  }
-
-  async getUploadStatus(uploadId: string) {
-    const uploadRecord = await this.uploadRepository.findOne({
-      where: { id: uploadId },
-    })
-    if (!uploadRecord) {
-      throw new NotFoundException('Upload record not found')
-    }
-
-    return {
-      uploadId: uploadRecord.id,
-      status: uploadRecord.status,
-      originalFileName: uploadRecord.original_file_name,
-      filePath: uploadRecord.file_path,
-      fileSize: uploadRecord.file_size || 0,
-      category: uploadRecord.category,
-      uploadedAt: uploadRecord.uploaded_at,
-    }
-  }
-
-  async checkBulkDuplicates(fileHashes: string[]): Promise<{
-    duplicates: Array<{
-      hash: string
-      existingFile: UploadEntity
-    }>
-    newFiles: string[]
-  }> {
-    this.logger.log(`Checking ${fileHashes.length} files for duplicates`)
-
-    const existingFiles = await this.uploadRepository.findDuplicatesByHashes(fileHashes)
-    const existingHashes = new Set(existingFiles.map(file => file.file_hash))
-
-    const duplicates = existingFiles.map(file => ({
-      hash: file.file_hash,
-      existingFile: file,
-    }))
-
-    const newFiles = fileHashes.filter(hash => !existingHashes.has(hash))
-
-    this.logger.log(`Found ${duplicates.length} duplicates, ${newFiles.length} new files`)
-
-    return { duplicates, newFiles }
-  }
-
-  async findCrossEntityDuplicates() {
-    this.logger.log('Finding cross-entity duplicates')
-    return this.uploadRepository.findCrossEntityDuplicates()
-  }
-
-  async cleanupOrphanedDuplicates(): Promise<{
-    deletedFiles: number
-    deletedRecords: number
-    savedStorage: number
-  }> {
-    this.logger.log('Starting orphaned duplicates cleanup')
-
-    const orphanedFiles = await this.uploadRepository.findOrphanedDuplicates()
-
-    if (orphanedFiles.length === 0) {
-      this.logger.log('No orphaned duplicates found')
-      return { deletedFiles: 0, deletedRecords: 0, savedStorage: 0 }
-    }
-
-    let deletedFiles = 0
-    let savedStorage = 0
-    const recordIdsToDelete: string[] = []
-
-    for (const orphan of orphanedFiles) {
-      try {
-        const uploadService = this.getServiceByFileType(orphan.original_file_name, orphan.file_type)
-        const config = uploadService.getValidationConfig()
-
-        await this.storageService.deleteFile(orphan.file_path, config.storageLocation)
-
-        deletedFiles++
-        savedStorage += orphan.file_size || 0
-        recordIdsToDelete.push(orphan.id)
-
-        this.logger.log(`Deleted orphaned file: ${orphan.file_path}`)
-      } catch (error) {
-        this.logger.error(`Failed to delete orphaned file: ${orphan.file_path}`, error)
-      }
-    }
-
-    const deleteResult = await this.uploadRepository.delete(recordIdsToDelete)
-    const deletedRecords = deleteResult.affected || 0
-
-    this.logger.log(
-      `Cleanup completed: ${deletedFiles} files, ${deletedRecords} records, ${savedStorage} bytes saved`,
-    )
-
-    return { deletedFiles, deletedRecords, savedStorage }
-  }
-
-  async getDuplicateStatistics() {
-    this.logger.log('Generating duplicate statistics')
-    return this.uploadRepository.getDuplicateStatistics()
-  }
-
-  async validateFilesSimilarity(
-    file1Hash: string,
-    file2Hash: string,
-  ): Promise<{
-    areSimilar: boolean
-    similarity: number
-    method: string
-  }> {
-    if (file1Hash === file2Hash) {
-      return {
-        areSimilar: true,
-        similarity: 100,
-        method: 'exact_hash_match',
-      }
-    }
-
-    const hammingDistance = this.calculateHammingDistance(file1Hash, file2Hash)
-    const maxDistance = file1Hash.length
-    const similarity = ((maxDistance - hammingDistance) / maxDistance) * 100
-
-    const threshold = 95
-    const areSimilar = similarity >= threshold
-
-    return {
-      areSimilar,
-      similarity: Math.round(similarity * 100) / 100,
-      method: 'hamming_distance',
-    }
-  }
-
-  private calculateHammingDistance(hash1: string, hash2: string): number {
-    if (hash1.length !== hash2.length) {
-      return Math.max(hash1.length, hash2.length)
-    }
-
-    let distance = 0
-    for (let i = 0; i < hash1.length; i++) {
-      if (hash1[i] !== hash2[i]) {
-        distance++
-      }
-    }
-    return distance
-  }
-
-  async preventDuplicateUpload(
-    fileHash: string,
-    entityType: UploadEntityType,
-    entityId: string,
-    field?: UploadField,
-  ): Promise<{
-    isDuplicate: boolean
-    action: 'allow' | 'prevent' | 'reference'
-    existingFile?: UploadEntity
-    message: string
-  }> {
-    this.logger.log(`Checking duplicate prevention for hash: ${fileHash.substring(0, 16)}...`)
-
-    const existingFile = await this.uploadRepository.findOne({
-      where: {
-        file_hash: fileHash,
-        status: UploadStatus.VALIDATED,
-      },
-    })
-
-    if (!existingFile) {
-      return {
-        isDuplicate: false,
-        action: 'allow',
-        message: 'File is unique, upload allowed',
-      }
-    }
-
-    if (
-      existingFile.entity_type === entityType &&
-      existingFile.entity_id === entityId &&
-      existingFile.field === field
-    ) {
-      return {
-        isDuplicate: true,
-        action: 'prevent',
-        existingFile,
-        message: 'Exact duplicate for same entity and field, upload prevented',
-      }
-    }
-
-    return {
-      isDuplicate: true,
-      action: 'reference',
-      existingFile,
-      message: 'File exists for different entity/field, can be referenced',
-    }
   }
 }
