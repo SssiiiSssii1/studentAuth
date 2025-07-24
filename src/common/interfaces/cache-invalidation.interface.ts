@@ -1,19 +1,19 @@
-import { BaseEntity } from 'typeorm'
+import { AbstractEntity } from '../abstract/abstract-entity'
 
-export interface CacheInvalidationStrategy<T extends BaseEntity = BaseEntity> {
+export interface CacheInvalidationStrategy<T extends AbstractEntity = AbstractEntity> {
   /**
    * Get cache key patterns to invalidate for a specific entity
    * @param entity The entity that was modified
    * @param operation The operation that was performed
    */
-  getCacheKeys(entity: T, operation: CacheOperation): string[]
+  getCacheKeys(entity: T, operation?: CacheOperation): string[]
 
   /**
    * Get additional cache patterns to invalidate (e.g., related entities)
    * @param entity The entity that was modified
    * @param operation The operation that was performed
    */
-  getRelatedCacheKeys?(entity: T, operation: CacheOperation): string[]
+  getRelatedCacheKeys?(entity: T, operation?: CacheOperation): string[]
 }
 
 export enum CacheOperation {

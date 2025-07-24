@@ -4,7 +4,6 @@ export type {
   CacheInvalidationStrategy,
   EntityCacheConfig,
 } from './cache-invalidation.interface'
-export type { CacheInvalidationEvent, CacheStats, ScanResult } from './cache-monitoring.interfaces'
 export type { BatchCacheItem, CacheMetrics } from './cacheService.interfaces'
 export type {
   BatchFileOperationResult,
