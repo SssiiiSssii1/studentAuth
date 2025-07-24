@@ -1,11 +1,10 @@
-import { Injectable, Logger, Optional } from '@nestjs/common'
-import { BaseEntity } from 'typeorm'
+import { Injectable, Logger } from '@nestjs/common'
+import { AbstractEntity } from '../../abstract/abstract-entity'
 import {
   CacheInvalidationStrategy,
   CacheOperation,
   EntityCacheConfig,
 } from '../../interfaces/cache-invalidation.interface'
-import { CacheMonitoringService } from './cache-monitoring.service'
 import { CacheUtilityService } from './cache-utility.service'
 
 @Injectable()
@@ -14,15 +13,12 @@ export class CacheInvalidationService {
   private readonly strategies = new Map<string, CacheInvalidationStrategy>()
   private readonly config: EntityCacheConfig = {}
 
-  constructor(
-    private readonly cacheUtility: CacheUtilityService,
-    @Optional() private readonly monitoringService?: CacheMonitoringService,
-  ) { }
+  constructor(private readonly cacheUtility: CacheUtilityService) { }
 
   /**
    * Register a cache invalidation strategy for an entity
    */
-  registerStrategy<T extends BaseEntity>(
+  registerStrategy<T extends AbstractEntity>(
     entityName: string,
     strategy: CacheInvalidationStrategy<T>,
     config?: Partial<EntityCacheConfig[string]>,
@@ -39,7 +35,7 @@ export class CacheInvalidationService {
   /**
    * Invalidate cache for an entity operation
    */
-  async invalidateEntity<T extends BaseEntity>(
+  async invalidateEntity<T extends AbstractEntity>(
     entity: T,
     operation: CacheOperation,
     entityName?: string,
@@ -62,7 +58,7 @@ export class CacheInvalidationService {
   /**
    * Perform the actual cache invalidation
    */
-  private async performInvalidation<T extends BaseEntity>(
+  private async performInvalidation<T extends AbstractEntity>(
     entity: T,
     operation: CacheOperation,
     entityName: string,
@@ -89,15 +85,7 @@ export class CacheInvalidationService {
         `${entityName} ${operation}`
       )
 
-      // Record invalidation for monitoring
-      if (deletedCount > 0) {
-        this.monitoringService?.recordInvalidation(
-          entityName,
-          operation,
-          deletedCount,
-          allKeys,
-        )
-      }
+      this.logger.debug(`Invalidated ${deletedCount} cache keys for ${entityName} ${operation}`)
     } catch (error: any) {
       this.logger.error(
         `Failed to invalidate cache for ${entityName} ${operation}:`,
