@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common'
 import * as crypto from 'crypto'
 import { AbstractService } from '@common/abstract/abstract.service'
 import { JwtService } from '@common/services/jwt.service'
+import { TokenType, UserType } from '@common/types/token.type'
 import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
 import { RefreshTokenRepo } from '../repositories/refreshToken.repo'
 import { AdminEntity } from '@modules/admin/entities/admin.entity'
@@ -41,8 +42,8 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
         await this.refreshTokenRepo.revokeToken(refreshToken)
 
         // Create new tokens
-        const payload = this.jwtService.generateTokenPayload(storedToken.admin, 'access')
-        const newAccessToken = this.jwtService.generateToken(payload, 'access')
+        const payload = this.jwtService.generateTokenPayload(storedToken.admin, TokenType.ACCESS, UserType.ADMIN)
+        const newAccessToken = this.jwtService.generateToken(payload, TokenType.ACCESS)
         const newRefreshToken = await this.createRefreshToken(storedToken.admin)
 
         return {

@@ -1,9 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { JwtSignOptions, JwtService as MainJwtService } from '@nestjs/jwt'
 import { CustomConfigService } from '../config/config.service'
-import { TokenPayload } from '../types/token.type'
-
-type TokenType = 'access' | 'refresh' | 'password_reset'
+import { TokenPayload, TokenType, UserType } from '../types/token.type'
 
 @Injectable()
 export class JwtService extends MainJwtService {
@@ -37,45 +35,42 @@ export class JwtService extends MainJwtService {
 
   /**
    * Generate a standardized token payload
-   * @param user User entity
-   * @param type Token type (e.g., 'access', 'refresh', 'password_reset')
+   * @param user User entity (AdminEntity or InstructorEntity)
+   * @param type Token type
+   * @param userType Type of user (admin, instructor, student)
    * @returns TokenPayload object
    */
-  generateTokenPayload(user: any, type: TokenType): TokenPayload {
-    // Extract first and last name from fullName if available
-    const nameParts = user.fullName ? user.fullName.split(' ') : ['', '']
-    const firstName = nameParts[0] || ''
-    const lastName = nameParts.slice(1).join(' ') || ''
+  generateTokenPayload(user: any, type: TokenType, userType: UserType): TokenPayload {
+    // Handle both fullName (AdminEntity) and name (InstructorEntity)
+    const name = user.fullName || user.name || ''
 
     return {
       sub: user.id.toString(),
       email: user.email,
-      first_name_en: firstName,
-      last_name_en: lastName,
-      role: user.role,
-      userType: 'admin',
+      name,
+      userType,
       type,
     }
   }
 
   /**
    * Get token signing options based on type
-   * @param type Token type (e.g., 'access', 'refresh', 'password_reset')
+   * @param type Token type
    * @returns SignOptions for JWT
    */
   private getTokenOptions(type: TokenType): JwtSignOptions {
     switch (type) {
-      case 'refresh':
+      case TokenType.REFRESH:
         return {
           secret: this.configService.getRefershTokenSecret(),
           expiresIn: this.getRefreshExpiresIn(),
         }
-      case 'password_reset':
+      case TokenType.PASSWORD_RESET:
         return {
           secret: this.configService.getJwtSecret(),
           expiresIn: this.configService.getRestTokenExpireAt(),
         }
-      default:
+      default: // TokenType.ACCESS
         return {
           secret: this.configService.getJwtSecret(),
           expiresIn: this.configService.getJwtExpiresIn(),
@@ -85,22 +80,22 @@ export class JwtService extends MainJwtService {
 
   /**
    * Get verification options based on token type
-   * @param type Token type (e.g., 'access', 'refresh', 'password_reset')
+   * @param type Token type
    * @returns Verification options for JWT
    */
   private getVerificationOptions(type: TokenType) {
     switch (type) {
-      case 'refresh':
+      case TokenType.REFRESH:
         return {
           secret: this.configService.getRefershTokenSecret(),
           ignoreExpiration: false,
         }
-      case 'password_reset':
+      case TokenType.PASSWORD_RESET:
         return {
           secret: this.configService.getJwtSecret(),
           ignoreExpiration: false,
         }
-      default:
+      default: // TokenType.ACCESS
         return {
           secret: this.configService.getJwtSecret(),
           ignoreExpiration: false,

@@ -1,8 +1,12 @@
+import { config } from 'dotenv'
 import { AppDataSource } from '@database/config/typeorm.config'
 import { seedAdmin } from './admin.seeder';
 import { HashService } from '@common/services/hashing.service';
 import { CustomConfigService } from '@common/config/config.service';
 import { ConfigService } from '@nestjs/config';
+
+// Load environment variables from .env file
+config();
 
 const runSeed = async () => {
     try {

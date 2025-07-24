@@ -39,6 +39,7 @@ export class CustomConfigService {
   // Database Configuration - No defaults for security
   getDbHost(): string {
     const host = this.configService.get<string>('DB_HOST')
+    console.log('host', host)
     if (!host) {
       throw new Error('DB_HOST environment variable is required')
     }
@@ -186,7 +187,7 @@ export class CustomConfigService {
   }
 
   getAdminFullName(): string {
-    const fullName = this.configService.get<string>('ADMIN_FULL_NAME')
+    const fullName = this.configService.get<string>('ADMIN_FULLNAME')
     if (!fullName) {
       throw new Error('ADMIN_FULL_NAME environment variable is required')
     }
@@ -201,28 +202,28 @@ export class CustomConfigService {
     return password
   }
 
-  // Mail Configuration
-  getMailHost(): string {
-    const host = this.configService.get<string>('MAIL_HOST');
-    if (!host) throw new Error('MAIL_HOST environment variable is required');
+  // SMTP Configuration
+  getSmtpHost(): string {
+    const host = this.configService.get<string>('SMTP_HOST');
+    if (!host) throw new Error('SMTP_HOST environment variable is required');
     return host;
   }
 
-  getMailPort(): number {
-    const port = this.configService.get<string>('MAIL_PORT');
-    if (!port) throw new Error('MAIL_PORT environment variable is required');
+  getSmtpPort(): number {
+    const port = this.configService.get<string>('SMTP_PORT');
+    if (!port) throw new Error('SMTP_PORT environment variable is required');
     return parseInt(port, 10);
   }
 
-  getMailUser(): string {
-    const user = this.configService.get<string>('MAIL_USER');
-    if (!user) throw new Error('MAIL_USER environment variable is required');
+  getSmtpUser(): string {
+    const user = this.configService.get<string>('SMTP_USER');
+    if (!user) throw new Error('SMTP_USER environment variable is required');
     return user;
   }
 
-  getMailPass(): string {
-    const pass = this.configService.get<string>('MAIL_PASS');
-    if (!pass) throw new Error('MAIL_PASS environment variable is required');
+  getSmtpPass(): string {
+    const pass = this.configService.get<string>('SMTP_PASS');
+    if (!pass) throw new Error('SMTP_PASS environment variable is required');
     return pass;
   }
 
@@ -231,4 +232,6 @@ export class CustomConfigService {
     if (!from) throw new Error('MAIL_FROM environment variable is required');
     return from;
   }
+
+
 }

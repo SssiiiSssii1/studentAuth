@@ -1,30 +1,37 @@
+export enum TokenType {
+  ACCESS = 'access',
+  REFRESH = 'refresh',
+  PASSWORD_RESET = 'password_reset'
+}
+
+export enum UserType {
+  ADMIN = 'admin',
+  INSTRUCTOR = 'instructor',
+  STUDENT = 'student'
+}
+
 export interface TokenPayload {
   sub: string
   email: string
-  first_name_en?: string
-  last_name_en?: string
-  role: string
-  userType?: string
-  type: string
+  name: string
+  userType: UserType
+  type: TokenType
 }
 
 export class TokenPayloadDto {
   sub: string
   email: string
-  role: string
-  type?: string
-  first_name_en?: string
-  last_name_en?: string
+  name: string
+  userType: UserType
+  type: TokenType
 }
 
 export interface RefreshTokenPayloadDto {
-  // User Id
   sub: string
   email: string
-  role: string
-  type?: string
-  first_name_en?: string
-  last_name_en?: string
+  name: string
+  userType: UserType
+  type: TokenType
   token: string
 }
 

@@ -1,5 +1,5 @@
 export * from './auth.module';
-export * from './Services/auth.service';
+export * from './Services/admin.auth.service';
 export * from './controllers/auth.controller';
 export * from './role.enum';
 export * from './dtos/login.DTO';

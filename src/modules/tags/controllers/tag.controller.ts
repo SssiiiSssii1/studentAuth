@@ -7,13 +7,7 @@ import {
   Query,
   UseInterceptors,
 } from '@nestjs/common'
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
 import { Paginate } from '../../../common/decorators/paginate'
 import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
@@ -41,11 +35,8 @@ export class TagController {
     description: 'List of tags',
   })
   @SwaggerDocumentationPaginationQuery()
-  async findAllTags(
-    @Paginate() pagination: Pagination,
-    @Query() filter: TagFilterDto,
-  ) {
-    return this.tagService.findFilteredTags(filter, pagination, {
+  async findAllTags(@Paginate() pagination: Pagination, @Query() filter: TagFilterDto) {
+    return this.tagService.findAllWithPagination(filter.toWhereClause(), [], pagination, {
       id: true,
       name: true,
     })

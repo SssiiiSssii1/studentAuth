@@ -1,6 +1,7 @@
 import { CustomConfigService } from '@common/config'
 import { LoggingInterceptor } from '@common/interceptors'
 import fastifyCompress from '@fastify/compress'
+import fastifyCookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
 import fastifyMultipart from '@fastify/multipart'
 import { Logger, ValidationPipe } from '@nestjs/common'
@@ -38,6 +39,10 @@ async function bootstrap() {
   app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }))
 
   const fastifyInstance = app.getHttpAdapter().getInstance()
+
+  await fastifyInstance.register(fastifyCookie, {
+    secret: configService.getJwtSecret(),
+  })
 
   await fastifyInstance.register(fastifyCompress, {
     global: true,

@@ -33,15 +33,6 @@ export class TagService extends AbstractService<TagEntity> {
     return await this.tagRepository.save(tag)
   }
 
-  async findFilteredTags(
-    filter: TagFilterDto,
-    pagination: Pagination,
-    select: FindOptionsSelect<TagEntity>
-  ): Promise<{ totalCount: number; pages: number; items: TagEntity[] }> {
-    const whereClause = filter.toWhereClause()
-    return await this.findAllWithPagination(whereClause, [], pagination, select)
-  }
-
   async findTagsByName(name: string): Promise<TagEntity[]> {
     return await this.findMany({ name: Like(`%${name}%`) })
   }

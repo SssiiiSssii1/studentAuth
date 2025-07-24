@@ -8,5 +8,14 @@ const GetUserParam = (field?: keyof TokenPayloadDto) => createParamDecorator(
     return req.user;
   },
 );
+
+const GetRefreshTokenParam = createParamDecorator(
+  (data: unknown, context: ExecutionContext) => {
+    const req: { refreshToken: string } = context.switchToHttp().getRequest();
+    return req.refreshToken;
+  },
+);
+
 export const GetCurrentUser = GetUserParam();
 export const GetCurrentUserId = GetUserParam('sub');
+export const GetRefreshToken = GetRefreshTokenParam;

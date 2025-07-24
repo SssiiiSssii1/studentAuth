@@ -5,7 +5,7 @@ export {
   SingleFileUploadDto,
 } from './api-file.decorator'
 export { CacheTTL } from './cacheKey.decorator'
-export { GetCurrentUser, GetCurrentUserId } from './CurrentUser.decorator'
+export { GetCurrentUser, GetCurrentUserId, GetRefreshToken } from './CurrentUser.decorator'
 export { FilterQuery } from './FilterQuery.decorator'
 export { Language } from './Get-Language.decorator'
 export {

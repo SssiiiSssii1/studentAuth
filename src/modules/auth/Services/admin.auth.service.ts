@@ -3,6 +3,7 @@ import { AbstractResponse } from '@common/helpers/nest.helper'
 import { EmailService } from '@common/services/email.service'
 import { HashService } from '@common/services/hashing.service'
 import { JwtService } from '@common/services/jwt.service'
+import { TokenType, UserType } from '@common/types/token.type'
 import { AdminEntity } from '@modules/admin/entities/admin.entity'
 import { AdminService } from '@modules/admin/services/admin.service'
 import { RefreshTokenService } from '@modules/refresh-token/services/refreshToken.service'
@@ -17,10 +18,9 @@ import { randomBytes } from 'crypto'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
 import { LoginDTO } from '../dtos/login.DTO'
-import { RequestPasswordResetOtpDto, ResetPasswordWithOtpDto } from '../dtos/reset-password-otp.dto'
+import { RequestPasswordResetOtpDto, ResetPasswordDto } from '../dtos/reset-password-otp.dto'
 
 export interface LoginResponse {
-    accessToken: string
     user: {
         id: string
         email: string
@@ -54,7 +54,6 @@ export class AuthService {
         this.setTokenCookies(res, accessToken, refreshToken)
 
         return {
-            accessToken,
             user: {
                 id: target.id,
                 email: target.email,
@@ -75,7 +74,6 @@ export class AuthService {
             this.setTokenCookies(res, tokens.accessToken, tokens.refreshToken)
 
             return {
-                accessToken: tokens.accessToken,
                 user: {
                     id: user.id,
                     email: user.email,
@@ -121,7 +119,7 @@ export class AuthService {
             return { message: 'Email updated successfully' }
         }
 
-        const isExist = await this.adminService.findOneBy({ email: data.newEmail })
+        const isExist = await this.adminService.findOneWithoutThrowingError({ email: data.newEmail })
         if (isExist) throw new ConflictException('Email already exists')
 
         await this.adminService.updateBy({ email: currentEmail }, { email: data.newEmail })
@@ -129,7 +127,10 @@ export class AuthService {
         return { message: 'Email updated successfully' }
     }
 
-    async requestPasswordResetOtp(data: RequestPasswordResetOtpDto): Promise<{ message: string }> {
+    async requestPasswordResetOtp(
+        data: RequestPasswordResetOtpDto,
+        origin?: string,
+    ): Promise<{ message: string }> {
         const admin = await this.adminService.findOneBy({ email: data.email })
         const randomNum = parseInt(randomBytes(4).toString('hex'), 16)
         const otp = (100000 + (randomNum % 900000)).toString()
@@ -143,17 +144,21 @@ export class AuthService {
             },
         )
 
-        await this.emailService.sendPasswordResetOtp(admin.email, admin.fullName, otp)
+        // Generate reset URL with OTP in query string  
+        const baseUrl = origin || 'http://localhost:3000'
+        const resetUrl = `${baseUrl}/auth/reset-password?otp=${otp}`
+
+        await this.emailService.sendPasswordResetOtp(admin.email, admin.fullName, otp, resetUrl)
 
         return { message: 'OTP sent to your email' }
     }
 
-    async resetPasswordWithOtp(data: ResetPasswordWithOtpDto): Promise<{ message: string }> {
+    async resetPasswordWithOtp(data: ResetPasswordDto, otp: string): Promise<{ message: string }> {
         if (data.confirmNewPassword !== data.newPassword) {
             throw new BadRequestException({ message: 'New password and confirmation do not match' })
         }
 
-        const admin = await this.adminService.findOneBy({ reset_pass_token: data.otp })
+        const admin = await this.adminService.findOneBy({ reset_pass_token: otp })
 
         if (!admin.reset_pass_expires || admin.reset_pass_expires < new Date()) {
             throw new UnauthorizedException({ message: 'Invalid or expired OTP' })
@@ -172,6 +177,8 @@ export class AuthService {
 
         return { message: 'Password has been reset successfully' }
     }
+
+
 
     async validatePassword(email: string, guess: string): Promise<{ message: string }> {
         const admin = await this.adminService.findOneBy({ email })
@@ -217,12 +224,12 @@ export class AuthService {
     }
 
     generateUserToken(user: AdminEntity): string {
-        const payload = this.jwtService.generateTokenPayload(user, 'access')
-        return this.jwtService.generateToken(payload, 'access')
+        const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, UserType.ADMIN)
+        return this.jwtService.generateToken(payload, TokenType.ACCESS)
     }
 
     generateUserRefreshToken(user: AdminEntity): string {
-        const payload = this.jwtService.generateTokenPayload(user, 'refresh')
-        return this.jwtService.generateToken(payload, 'refresh')
+        const payload = this.jwtService.generateTokenPayload(user, TokenType.REFRESH, UserType.ADMIN)
+        return this.jwtService.generateToken(payload, TokenType.REFRESH)
     }
 }

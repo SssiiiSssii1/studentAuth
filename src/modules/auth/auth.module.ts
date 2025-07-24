@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AuthController } from './controllers/auth.controller';
-import { AuthService } from './Services/auth.service';
+import { AuthService } from './Services/admin.auth.service';
 import { AdminModule } from '../admin/admin.module';
 import { RefreshTokenModule } from '../refresh-token/refreshToken.module';
 import { ConfigModule } from '@nestjs/config';
