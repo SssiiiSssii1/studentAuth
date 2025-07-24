@@ -1,5 +1,5 @@
-import { SetMetadata } from '@nestjs/common';
-import { Role } from '../../modules/auth/role.enum';
-import { ROLES_KEY } from '../guards/roles.guard';
+import { Role } from '@common/enums'
+import { ROLES_KEY } from '@common/guards/roles.guard'
+import { SetMetadata } from '@nestjs/common'
 
-export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles); 
+export const Roles = (...roles: Role[]) => SetMetadata(ROLES_KEY, roles)

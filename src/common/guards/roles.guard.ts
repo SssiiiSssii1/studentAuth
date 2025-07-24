@@ -1,43 +1,40 @@
-import { CanActivate, ExecutionContext, Injectable, ForbiddenException } from '@nestjs/common';
-import { Reflector } from '@nestjs/core';
-import { Role } from '../../modules/auth/role.enum';
+import { Role } from '@common/enums'
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common'
+import { Reflector } from '@nestjs/core'
 
-export const ROLES_KEY = 'roles';
+export const ROLES_KEY = 'roles'
 
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) { }
 
   canActivate(context: ExecutionContext): boolean {
-    const requiredRoles = this.reflector.get<Role[]>(
-      ROLES_KEY,
-      context.getHandler(),
-    );
+    const requiredRoles = this.reflector.get<Role[]>(ROLES_KEY, context.getHandler())
 
     // If @Roles() is not used at all, allow all users
     if (!requiredRoles) {
-      return true;
+      return true
     }
 
-    const request = context.switchToHttp().getRequest();
-    const user = request.user;
+    const request = context.switchToHttp().getRequest()
+    const user = request.user
 
     if (!user || !user.role) {
-      throw new ForbiddenException('User not authenticated or role not found');
+      throw new ForbiddenException('User not authenticated or role not found')
     }
 
     // Admin can access everything
     if (user.role === Role.ADMIN) {
-      return true;
+      return true
     }
 
     // Check if the user has one of the required roles
-    const hasRequiredRole = requiredRoles.includes(user.role);
+    const hasRequiredRole = requiredRoles.includes(user.role)
 
     if (!hasRequiredRole) {
-      throw new ForbiddenException('You do not have permission to access this resource');
+      throw new ForbiddenException('You do not have permission to access this resource')
     }
 
-    return true;
+    return true
   }
-} 
+}

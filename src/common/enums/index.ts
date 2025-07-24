@@ -12,3 +12,4 @@ export {
   UploadField,
   UploadStatus,
 } from './upload-types.enum'
+export { Role } from './role.enum'
