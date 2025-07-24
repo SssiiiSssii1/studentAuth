@@ -7,7 +7,8 @@ export enum TokenType {
 export enum UserType {
   ADMIN = 'admin',
   INSTRUCTOR = 'instructor',
-  STUDENT = 'student'
+  STUDENT = 'student',
+  MODERATOR = 'moderator'
 }
 
 export interface TokenPayload {
