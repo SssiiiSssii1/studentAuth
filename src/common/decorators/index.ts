@@ -17,6 +17,7 @@ export type { LanguageType } from './LangSwaggerDoc.docerators'
 export { NoCache } from './no-cache.decorator'
 export { Paginate } from './paginate'
 export { Public } from './Public.decorator'
+export { Roles } from './roles.decorator'
 export { SwaggerDocumentationPaginationQuery } from './swagger-paginate-decorator'
 export {
   UploadedSupportedFile,
