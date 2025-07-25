@@ -2,7 +2,7 @@ import { DataSource } from 'typeorm'
 import { CustomConfigService } from '@common/config/config.service'
 import { HashService } from '@common/services/hashing.service'
 import { AdminEntity } from '@modules/admin/entities/admin.entity'
-import { Role } from '@modules/auth/role.enum'
+import { Role } from '@src/common/enums/role.enum'
 
 export const seedAdmin = async (
   dataSource: DataSource,

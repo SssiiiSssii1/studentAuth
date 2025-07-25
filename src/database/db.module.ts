@@ -1,8 +1,10 @@
-import { Module } from '@nestjs/common';
+import { Module, OnModuleInit } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ConfigModule } from '../common/config/config.module';
 import { CustomConfigService } from '../common/config/config.service';
 import { DatabaseService } from './db.service';
+import { CacheInvalidationSubscriber } from '../common/subscribers/cache-invalidation.subscriber';
+import { CacheTaskQueueService } from '../common/services/cache/task-queue.service';
 
 @Module({
   imports: [
@@ -22,6 +24,7 @@ import { DatabaseService } from './db.service';
           synchronize: configService.getDbSync(),
           autoLoadEntities: true,
           uuidExtension: 'pgcrypto',
+          subscribers: [CacheInvalidationSubscriber],
           extra: {
             max: 50,                    // Maximum connections
             min: 10,                    // Minimum connections  
@@ -37,4 +40,10 @@ import { DatabaseService } from './db.service';
   providers: [DatabaseService],
   exports: [DatabaseService],
 })
-export class DatabaseModule { }
+export class DatabaseModule implements OnModuleInit {
+  constructor(private readonly taskQueueService: CacheTaskQueueService) { }
+
+  onModuleInit(): void {
+    CacheInvalidationSubscriber.setTaskQueueService(this.taskQueueService)
+  }
+}
