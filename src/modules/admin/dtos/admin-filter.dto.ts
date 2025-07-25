@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsEmail, IsEnum } from 'class-validator';
 import { AbstractFilter } from '@common/abstract/abstract.filter';
 import { AdminEntity } from '../entities/admin.entity';
-import { Role } from '@modules/auth/role.enum';
+import { Role } from '@src/common/enums/role.enum';
 import { FindManyOptions, ILike } from 'typeorm';
 
 export class AdminFilterDto extends AbstractFilter<AdminEntity> {

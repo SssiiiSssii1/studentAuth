@@ -1,6 +1,6 @@
 import { Column, Entity, OneToMany } from 'typeorm'
 import { AbstractEntity } from '@common/abstract/abstract-entity'
-import { Role } from '@modules/auth/role.enum'
+import { Role } from '@common/enums'
 import { RefreshTokenEntity } from '@modules/refresh-token/entities/refreshToken.enitiy'
 
 @Entity('admin')
