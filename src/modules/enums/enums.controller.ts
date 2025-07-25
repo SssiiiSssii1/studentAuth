@@ -1,23 +1,31 @@
-import { Controller, Get } from '@nestjs/common'
-import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { Roles } from '@common/decorators'
 import {
   AnnouncementVisibility,
   FileCategory,
   ProgramLevel,
   ProgramStatus,
+  Role,
   ScheduledProgramStatus,
   ScheduledSessionStatus,
   SessionMaterialType,
   SupportedFileType,
   UploadEntityType,
   UploadField,
-} from '../../common/enums'
+} from '@common/enums'
+import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { Controller, Get, UseGuards } from '@nestjs/common'
+import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 
 @ApiTags('enums')
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('enums')
 export class EnumsController {
   @Get('program-levels')
-  @ApiOperation({ summary: 'Get all program levels' })
+  @ApiOperation({
+    summary: 'Get all program levels',
+    description: 'Retrieve all available program difficulty levels',
+  })
   @ApiResponse({
     status: 200,
     description: 'Program levels retrieved successfully',
@@ -26,8 +34,8 @@ export class EnumsController {
       items: {
         type: 'object',
         properties: {
-          value: { type: 'string' },
-          label: { type: 'string' },
+          value: { type: 'string', example: 'beginner' },
+          label: { type: 'string', example: 'Beginner' },
         },
       },
     },
@@ -40,10 +48,23 @@ export class EnumsController {
   }
 
   @Get('program-statuses')
-  @ApiOperation({ summary: 'Get all program statuses' })
+  @ApiOperation({
+    summary: 'Get all program statuses',
+    description: 'Retrieve all available program status options',
+  })
   @ApiResponse({
     status: 200,
     description: 'Program statuses retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'draft' },
+          label: { type: 'string', example: 'Draft' },
+        },
+      },
+    },
   })
   getProgramStatuses() {
     return Object.values(ProgramStatus).map(status => ({
@@ -53,10 +74,23 @@ export class EnumsController {
   }
 
   @Get('scheduled-program-statuses')
-  @ApiOperation({ summary: 'Get all scheduled program statuses' })
+  @ApiOperation({
+    summary: 'Get all scheduled program statuses',
+    description: 'Retrieve all available scheduled program status options',
+  })
   @ApiResponse({
     status: 200,
     description: 'Scheduled program statuses retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'active' },
+          label: { type: 'string', example: 'Active' },
+        },
+      },
+    },
   })
   getScheduledProgramStatuses() {
     return Object.values(ScheduledProgramStatus).map(status => ({
@@ -66,10 +100,23 @@ export class EnumsController {
   }
 
   @Get('scheduled-session-statuses')
-  @ApiOperation({ summary: 'Get all scheduled session statuses' })
+  @ApiOperation({
+    summary: 'Get all scheduled session statuses',
+    description: 'Retrieve all available scheduled session status options',
+  })
   @ApiResponse({
     status: 200,
     description: 'Scheduled session statuses retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'scheduled' },
+          label: { type: 'string', example: 'Scheduled' },
+        },
+      },
+    },
   })
   getScheduledSessionStatuses() {
     return Object.values(ScheduledSessionStatus).map(status => ({
@@ -79,10 +126,23 @@ export class EnumsController {
   }
 
   @Get('session-material-types')
-  @ApiOperation({ summary: 'Get all session material types' })
+  @ApiOperation({
+    summary: 'Get all session material types',
+    description: 'Retrieve all available session material type options',
+  })
   @ApiResponse({
     status: 200,
     description: 'Session material types retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'document' },
+          label: { type: 'string', example: 'Document' },
+        },
+      },
+    },
   })
   getSessionMaterialTypes() {
     return Object.values(SessionMaterialType).map(type => ({
@@ -92,10 +152,23 @@ export class EnumsController {
   }
 
   @Get('upload-entity-types')
-  @ApiOperation({ summary: 'Get all upload entity types' })
+  @ApiOperation({
+    summary: 'Get all upload entity types',
+    description: 'Retrieve all available upload entity type options',
+  })
   @ApiResponse({
     status: 200,
     description: 'Upload entity types retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'program' },
+          label: { type: 'string', example: 'Program' },
+        },
+      },
+    },
   })
   getUploadEntityTypes() {
     return Object.values(UploadEntityType).map(type => ({
@@ -105,10 +178,23 @@ export class EnumsController {
   }
 
   @Get('upload-fields')
-  @ApiOperation({ summary: 'Get all upload fields' })
+  @ApiOperation({
+    summary: 'Get all upload fields',
+    description: 'Retrieve all available upload field options',
+  })
   @ApiResponse({
     status: 200,
     description: 'Upload fields retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'course_card_photo' },
+          label: { type: 'string', example: 'Course Card Photo' },
+        },
+      },
+    },
   })
   getUploadFields() {
     return Object.values(UploadField).map(field => ({
@@ -118,10 +204,23 @@ export class EnumsController {
   }
 
   @Get('file-categories')
-  @ApiOperation({ summary: 'Get all file categories' })
+  @ApiOperation({
+    summary: 'Get all file categories',
+    description: 'Retrieve all available file category options',
+  })
   @ApiResponse({
     status: 200,
     description: 'File categories retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'images' },
+          label: { type: 'string', example: 'Images' },
+        },
+      },
+    },
   })
   getFileCategories() {
     return Object.values(FileCategory).map(category => ({
@@ -132,10 +231,23 @@ export class EnumsController {
   }
 
   @Get('supported-file-types')
-  @ApiOperation({ summary: 'Get all supported file types' })
+  @ApiOperation({
+    summary: 'Get all supported file types',
+    description: 'Retrieve all supported file type extensions',
+  })
   @ApiResponse({
     status: 200,
     description: 'Supported file types retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'pdf' },
+          label: { type: 'string', example: 'pdf' },
+        },
+      },
+    },
   })
   getSupportedFileTypes() {
     return Object.values(SupportedFileType).map(type => ({
@@ -145,10 +257,23 @@ export class EnumsController {
   }
 
   @Get('announcement-visibility')
-  @ApiOperation({ summary: 'Get all announcement visibility options' })
+  @ApiOperation({
+    summary: 'Get all announcement visibility options',
+    description: 'Retrieve all available announcement visibility settings',
+  })
   @ApiResponse({
     status: 200,
     description: 'Announcement visibility options retrieved successfully',
+    schema: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          value: { type: 'string', example: 'public' },
+          label: { type: 'string', example: 'Public' },
+        },
+      },
+    },
   })
   getAnnouncementVisibility() {
     return Object.values(AnnouncementVisibility).map(visibility => ({
@@ -158,10 +283,28 @@ export class EnumsController {
   }
 
   @Get('all')
-  @ApiOperation({ summary: 'Get all enums in one response' })
+  @ApiOperation({
+    summary: 'Get all enums in one response',
+    description: 'Retrieve all available enum values in a single response for efficiency',
+  })
   @ApiResponse({
     status: 200,
     description: 'All enums retrieved successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        programLevels: { type: 'array' },
+        programStatuses: { type: 'array' },
+        scheduledProgramStatuses: { type: 'array' },
+        scheduledSessionStatuses: { type: 'array' },
+        sessionMaterialTypes: { type: 'array' },
+        uploadEntityTypes: { type: 'array' },
+        uploadFields: { type: 'array' },
+        fileCategories: { type: 'array' },
+        supportedFileTypes: { type: 'array' },
+        announcementVisibility: { type: 'array' },
+      },
+    },
   })
   getAllEnums() {
     return {
