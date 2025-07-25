@@ -1,11 +1,33 @@
-import { BadRequestException, Body, Controller, Get, HttpCode, Patch, Post, Query, Req, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { GetCurrentUser, GetCurrentUserId, GetRefreshToken } from '../../../common/decorators/CurrentUser.decorator'
-import { ServerRequest } from '../../../common/types/server.type'
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common'
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiOperation,
+  ApiQuery,
+  ApiResponse,
+  ApiTags,
+} from '@nestjs/swagger'
+import {
+  GetCurrentUser,
+  GetCurrentUserId,
+  GetRefreshToken,
+} from '../../../common/decorators/CurrentUser.decorator'
 import { Public } from '../../../common/decorators/Public.decorator'
 import { AccessTokenGuard } from '../../../common/guards/access-token.guard'
 import { RefreshTokenGuard } from '../../../common/guards/refresh-token.guard'
 import { AbstractResponse, GenericResponse } from '../../../common/helpers/nest.helper'
+import { ServerRequest } from '../../../common/types/server.type'
 import { TokenPayloadDto } from '../../../common/types/token.type'
 import { WrapperType } from '../../../common/types/wrapper.type'
 import { AuthService, LoginResponse } from '../Services/admin.auth.service'
@@ -160,9 +182,9 @@ export class AuthController {
   @Post('forgot-password')
   @ApiOperation({
     summary: 'Request password reset link',
-    description: 'Send a password reset link to email. The frontend URL is automatically detected from browser headers (no manual configuration needed).',
+    description:
+      'Send a password reset link to email. The frontend URL is automatically detected from browser headers (no manual configuration needed).',
   })
-
   @ApiResponse({
     status: 200,
     description: 'OTP sent successfully',
@@ -191,7 +213,8 @@ export class AuthController {
   @Post('reset-password')
   @ApiOperation({
     summary: 'Reset password with OTP',
-    description: 'Reset password using the 6-digit OTP provided in the query string (from email link).',
+    description:
+      'Reset password using the 6-digit OTP provided in the query string (from email link).',
   })
   @ApiQuery({
     name: 'otp',
@@ -217,17 +240,12 @@ export class AuthController {
     status: 400,
     description: 'Password confirmation does not match',
   })
-  async resetPasswordWithOtp(
-    @Body() data: ResetPasswordDto,
-    @Query('otp') otp?: string,
-  ) {
+  async resetPasswordWithOtp(@Body() data: ResetPasswordDto, @Query('otp') otp?: string) {
     if (!otp) {
       throw new BadRequestException('OTP is required in query string')
     }
     return await this.authService.resetPasswordWithOtp(data, otp)
   }
-
-
 
   @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
