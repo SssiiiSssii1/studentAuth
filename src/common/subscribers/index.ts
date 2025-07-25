@@ -1,0 +1,1 @@
+export { CacheInvalidationSubscriber } from './cache-invalidation.subscriber' 
