@@ -1,12 +1,12 @@
 import { StorageModule } from '@common/services/storage/storage.module'
+import { SessionMaterialsModule } from '@modules/session-materials/session-materials.module'
+import { SessionsModule } from '@modules/sessions/sessions.module'
+import { TagsModule } from '@modules/tags/tags.module'
+import { UploadEntity } from '@modules/uploads/entities/upload.entity'
+import { UploadRepository } from '@modules/uploads/repositories/upload.repository'
+import { UploadsModule } from '@modules/uploads/uploads.module'
 import { Module } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
-import { SessionMaterialsModule } from '../session-materials/session-materials.module'
-import { SessionsModule } from '../sessions/sessions.module'
-import { TagsModule } from '../tags/tags.module'
-import { UploadEntity } from '../uploads/entities/upload.entity'
-import { UploadRepository } from '../uploads/repositories/upload.repository'
-import { UploadsModule } from '../uploads/uploads.module'
 import { ProgramController } from './controllers/program.controller'
 import { ProgramEntity } from './entities/program.entity'
 import { ProgramRepository } from './repositories/program.repository'
@@ -22,11 +22,7 @@ import { ProgramService } from './services/program.service'
     UploadsModule,
   ],
   controllers: [ProgramController],
-  providers: [
-    ProgramRepository,
-    ProgramService,
-    UploadRepository,
-  ],
+  providers: [ProgramRepository, ProgramService, UploadRepository],
   exports: [ProgramRepository, ProgramService],
 })
 export class ProgramsModule { }

@@ -10,7 +10,7 @@ import {
 } from 'class-validator'
 import { FindManyOptions, In, Like } from 'typeorm'
 import { AbstractFilter } from '../../../common/abstract/abstract.filter'
-import { ProgramLevel } from '../../../common/enums'
+import { ProgramLevel, ProgramStatus } from '../../../common/enums'
 import { ProgramEntity } from '../entities/program.entity'
 
 export class ProgramFilterDto extends AbstractFilter<ProgramEntity> {
@@ -50,6 +50,15 @@ export class ProgramFilterDto extends AbstractFilter<ProgramEntity> {
   @IsBoolean()
   has_sessions?: boolean
 
+  @ApiProperty({
+    description: 'Filter by program status',
+    required: false,
+    enum: ProgramStatus,
+  })
+  @IsOptional()
+  @IsEnum(ProgramStatus)
+  status?: ProgramStatus
+
   constructor(partial: Partial<ProgramFilterDto>) {
     super(partial)
     Object.assign(this, partial)
@@ -68,6 +77,10 @@ export class ProgramFilterDto extends AbstractFilter<ProgramEntity> {
 
     if (this.tag_ids && this.tag_ids.length > 0) {
       where = { ...where, tags: { id: In(this.tag_ids) } }
+    }
+
+    if (this.status) {
+      where = { ...where, status: this.status }
     }
 
     return where
