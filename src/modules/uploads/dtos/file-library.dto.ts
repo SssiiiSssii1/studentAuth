@@ -2,14 +2,8 @@ import { AbstractFilter } from '@common/abstract'
 import { FileCategory, SupportedFileType, UploadField, UploadStatus } from '@common/enums'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Transform } from 'class-transformer'
-import {
-  IsArray,
-  IsEnum,
-  IsOptional,
-  IsString,
-  MaxLength,
-} from 'class-validator'
-import { FindManyOptions, ILike, In, Not, IsNull } from 'typeorm'
+import { IsArray, IsEnum, IsOptional, IsString, MaxLength } from 'class-validator'
+import { FindManyOptions, ILike, In, IsNull, Not } from 'typeorm'
 import { UploadEntity } from '../entities/upload.entity'
 
 export class FileLibraryFilterDto extends AbstractFilter<UploadEntity> {
@@ -58,11 +52,10 @@ export class FileLibraryFilterDto extends AbstractFilter<UploadEntity> {
   override toWhereClause(): FindManyOptions<UploadEntity>['where'] {
     let where = super.toWhereClause() || {}
 
-    // Always filter by validated status and exclude reference records (those without hash)
     where = {
       ...where,
       status: UploadStatus.VALIDATED,
-      file_hash: Not(IsNull()) // Only show original files, not reference records
+      file_hash: Not(IsNull()),
     }
 
     if (this.category) {
@@ -70,7 +63,6 @@ export class FileLibraryFilterDto extends AbstractFilter<UploadEntity> {
     }
 
     if (this.fileTypes && this.fileTypes.length > 0) {
-      // Convert SupportedFileType enum values to their string representations for MIME type filtering
       const mimeTypes = this.fileTypes.map(fileType => {
         switch (fileType) {
           case SupportedFileType.JPEG:
@@ -105,7 +97,7 @@ export class FileLibraryFilterDto extends AbstractFilter<UploadEntity> {
     if (this.search) {
       where = {
         ...where,
-        original_file_name: ILike(`%${this.search}%`)
+        original_file_name: ILike(`%${this.search}%`),
       }
     }
 

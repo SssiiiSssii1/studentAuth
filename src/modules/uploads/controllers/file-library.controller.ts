@@ -1,12 +1,21 @@
 import {
+  CacheTTL,
+  FilterQuery,
+  Paginate,
+  Roles,
+  SwaggerDocumentationPaginationQuery,
+} from '@common/decorators'
+import { Pagination } from '@common/dtos'
+import { FileCategory, Role, SupportedFileType } from '@common/enums'
+import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import {
   Body,
-  ClassSerializerInterceptor,
   Controller,
   Get,
   Param,
   ParseUUIDPipe,
   Post,
-  UseInterceptors,
+  UseGuards,
 } from '@nestjs/common'
 import {
   ApiBearerAuth,
@@ -16,38 +25,42 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger'
-import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
-import { FilterQuery } from '../../../common/decorators/FilterQuery.decorator'
-import { Paginate } from '../../../common/decorators/paginate'
-import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
-import { Pagination } from '../../../common/dtos'
-import { FileCategory, SupportedFileType } from '../../../common/enums'
-import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
-import {
-  AttachFileToEntityDto,
-  FileLibraryFilterDto,
-  FileLibraryItemDto,
-} from '../dtos'
+import { AttachFileToEntityDto, FileLibraryFilterDto, FileLibraryItemDto } from '../dtos'
 import { FileLibraryService } from '../services/file-library.service'
 
 @ApiTags('file-library')
 @ApiBearerAuth()
-@UseInterceptors(ClassSerializerInterceptor)
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('file-library')
 export class FileLibraryController {
   constructor(private readonly fileLibraryService: FileLibraryService) { }
 
   @Get()
-  @UseInterceptors(CustomCacheInterceptor)
   @CacheTTL(15 * 60 * 1000) // 15 minutes
   @ApiOperation({
     summary: 'Get all files in library with pagination and filtering',
+    description:
+      'Retrieve a paginated list of files in the library with comprehensive filtering options',
   })
   @ApiResponse({
     status: 200,
-    type: FileLibraryItemDto,
-    isArray: true,
-    description: 'List of files in library',
+    description: 'Successfully retrieved paginated file library',
+    schema: {
+      type: 'object',
+      properties: {
+        totalCount: { type: 'number', example: 50 },
+        pages: { type: 'number', example: 5 },
+        items: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/FileLibraryItemDto' },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
   })
   @SwaggerDocumentationPaginationQuery()
   @ApiQuery({
@@ -107,32 +120,65 @@ export class FileLibraryController {
     @Paginate({ defaultSortKey: 'uploaded_at', defaultSortDirection: 'DESC' })
     pagination: Pagination,
     @FilterQuery(FileLibraryFilterDto) filter: FileLibraryFilterDto,
-  ) {
+  ): Promise<{ totalCount: number; pages: number; items: FileLibraryItemDto[] }> {
     return this.fileLibraryService.getLibraryFiles(filter, pagination)
   }
 
   @Get(':id')
-  @UseInterceptors(CustomCacheInterceptor)
   @CacheTTL(30 * 60 * 1000) // 30 minutes
-  @ApiOperation({ summary: 'Get file details by ID' })
+  @ApiOperation({
+    summary: 'Get file details by ID',
+    description: 'Retrieve detailed information about a specific file in the library',
+  })
   @ApiResponse({
     status: 200,
     type: FileLibraryItemDto,
     description: 'File details',
   })
-  @ApiResponse({ status: 404, description: 'File not found' })
-  async findOne(
-    @Param('id', ParseUUIDPipe) id: string,
-  ): Promise<FileLibraryItemDto> {
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid UUID format',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'File not found',
+  })
+  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<FileLibraryItemDto> {
     return this.fileLibraryService.getFileById(id)
   }
 
   @Post('attach')
-  @ApiOperation({ summary: 'Attach file to entity' })
+  @ApiOperation({
+    summary: 'Attach file to entity',
+    description: 'Attach an existing file from the library to a specific entity',
+  })
   @ApiBody({ type: AttachFileToEntityDto })
   @ApiResponse({
     status: 200,
     description: 'File attached to entity successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        message: { type: 'string', example: 'File attached successfully' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid input data or validation errors',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'File or entity not found',
   })
   async attachFileToEntity(
     @Body() attachDto: AttachFileToEntityDto,

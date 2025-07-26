@@ -64,8 +64,6 @@ export class GeneratePresignedUrlDto {
   @IsString()
   @MaxLength(100)
   fileHash?: string
-
-
 }
 
 export class ConfirmUploadDto {

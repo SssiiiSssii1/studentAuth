@@ -1,13 +1,13 @@
 import { FileCategory, UploadEntityType, UploadField, UploadStatus } from '@common/enums'
 import { StorageService } from '@common/services'
+import { ProgramRepository } from '@modules/programs/repositories/program.repository'
+import { SessionMaterialRepository } from '@modules/session-materials/repositories/session-material.repository'
+import { SessionMaterialService } from '@modules/session-materials/services/session-material.service'
+import { SessionRepository } from '@modules/sessions/repositories/session.repository'
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { createHash } from 'crypto'
 import { IsNull } from 'typeorm'
 import { v7 as uuidv7 } from 'uuid'
-import { ProgramRepository } from '../../programs/repositories/program.repository'
-import { SessionMaterialRepository } from '../../session-materials/repositories/session-material.repository'
-import { SessionMaterialService } from '../../session-materials/services/session-material.service'
-import { SessionRepository } from '../../sessions/repositories/session.repository'
 import {
   ConfirmUploadDto,
   FileDuplicateException,
@@ -162,32 +162,32 @@ export class UnifiedUploadService {
     }
 
     // Check for duplicate file content if hash is provided
-    if (dto.fileHash) {
-      const existingFile = await this.uploadRepository.findOne({
-        where: {
-          file_hash: dto.fileHash,
-          status: UploadStatus.VALIDATED,
-        },
-      })
+    // if (dto.fileHash) {
+    //   const existingFile = await this.uploadRepository.findOne({
+    //     where: {
+    //       file_hash: dto.fileHash,
+    //       status: UploadStatus.VALIDATED,
+    //     },
+    //   })
 
-      if (existingFile) {
-        this.logger.log(`Duplicate file detected by hash: ${existingFile.original_file_name}`)
+    //   if (existingFile) {
+    //     this.logger.log(`Duplicate file detected by hash: ${existingFile.original_file_name}`)
 
-        const duplicateException = new FileDuplicateException()
-        Object.assign(duplicateException, {
-          code: 'FILE_DUPLICATE' as const,
-          message: 'This file already exists in the system',
-          existingFileId: existingFile.id,
-          existingFileName: existingFile.original_file_name,
-          existingFilePath: existingFile.file_path,
-          existingFileSize: existingFile.file_size,
-          existingFileUploadedAt: existingFile.uploaded_at,
-          fileHash: existingFile.file_hash,
-        })
+    //     const duplicateException = new FileDuplicateException()
+    //     Object.assign(duplicateException, {
+    //       code: 'FILE_DUPLICATE' as const,
+    //       message: 'This file already exists in the system',
+    //       existingFileId: existingFile.id,
+    //       existingFileName: existingFile.original_file_name,
+    //       existingFilePath: existingFile.file_path,
+    //       existingFileSize: existingFile.file_size,
+    //       existingFileUploadedAt: existingFile.uploaded_at,
+    //       fileHash: existingFile.file_hash,
+    //     })
 
-        throw new BadRequestException(duplicateException)
-      }
-    }
+    //     throw new BadRequestException(duplicateException)
+    //   }
+    // }
 
     // Additional duplicate check by filename and context
     // This helps catch duplicates even when hash is not provided

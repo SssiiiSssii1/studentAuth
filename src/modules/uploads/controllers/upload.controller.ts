@@ -1,12 +1,14 @@
+import { Roles } from '@common/decorators'
+import { Role, UploadEntityType, UploadField } from '@common/enums'
+import { AccessTokenGuard, RolesGuard } from '@common/guards'
 import {
   Body,
-  ClassSerializerInterceptor,
   Controller,
   Delete,
   Param,
   ParseUUIDPipe,
   Post,
-  UseInterceptors,
+  UseGuards,
 } from '@nestjs/common'
 import {
   ApiBearerAuth,
@@ -16,23 +18,22 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger'
-import { UploadEntityType, UploadField } from '../../../common/enums'
-import { ProgramRepository } from '../../programs/repositories/program.repository'
 import { ConfirmUploadDto, FileDuplicateException, PresignedUrlResponseDto } from '../dtos'
 import { UnifiedUploadService } from '../services'
 
 @ApiTags('uploads')
 @ApiBearerAuth()
-@UseInterceptors(ClassSerializerInterceptor)
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('uploads')
 export class UploadController {
-  constructor(
-    private readonly unifiedUploadService: UnifiedUploadService,
-    private readonly programRepository: ProgramRepository,
-  ) { }
+  constructor(private readonly unifiedUploadService: UnifiedUploadService) { }
 
   @Post('generate-presigned-url')
-  @ApiOperation({ summary: 'Generate presigned URL for file upload' })
+  @ApiOperation({
+    summary: 'Generate presigned URL for file upload',
+    description: 'Generate a pre-signed URL for uploading files to S3 with duplicate detection',
+  })
   @ApiBody({
     schema: {
       type: 'object',
@@ -89,8 +90,16 @@ export class UploadController {
   })
   @ApiResponse({
     status: 400,
-    description: 'This exact file already exists in the system',
+    description: 'Bad Request - Invalid input data, validation errors, or file already exists',
     type: FileDuplicateException,
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Entity not found',
   })
   async generatePresignedUrl(
     @Body('fileName') fileName: string,
@@ -111,11 +120,33 @@ export class UploadController {
   }
 
   @Post('confirm-upload')
-  @ApiOperation({ summary: 'Confirm file upload completion' })
+  @ApiOperation({
+    summary: 'Confirm file upload completion',
+    description: 'Confirm that a file has been successfully uploaded to S3 and update the database',
+  })
   @ApiBody({ type: ConfirmUploadDto })
   @ApiResponse({
     status: 200,
     description: 'Upload confirmed successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        message: { type: 'string', example: 'Upload confirmed successfully' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid upload ID or confirmation data',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Upload record not found',
   })
   async confirmUpload(@Body() confirmDto: ConfirmUploadDto): Promise<void> {
     return this.unifiedUploadService.confirmUpload(confirmDto)
@@ -128,10 +159,28 @@ export class UploadController {
     format: 'uuid',
     description: 'ID of the upload to delete',
   })
-  @ApiOperation({ summary: 'Delete file by upload ID' })
+  @ApiOperation({
+    summary: 'Delete file by upload ID',
+    description: 'Delete a file from both S3 storage and database records',
+  })
   @ApiResponse({
     status: 200,
     description: 'File deleted successfully',
+    schema: {
+      type: 'object',
+      properties: {
+        success: { type: 'boolean', example: true },
+        message: { type: 'string', example: 'File deleted successfully' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid UUID format',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
   })
   @ApiResponse({
     status: 404,
