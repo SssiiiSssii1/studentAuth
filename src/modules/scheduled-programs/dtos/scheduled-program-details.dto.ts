@@ -1,6 +1,5 @@
+import { ScheduledProgramStatus, ScheduledSessionStatus } from '@common/enums'
 import { ApiProperty } from '@nestjs/swagger'
-import { ScheduledProgramStatus } from '@common/enums'
-import { ScheduledSessionStatus } from '@common/enums'
 
 export class SessionBasicInfoDto {
   @ApiProperty({
@@ -20,18 +19,6 @@ export class SessionBasicInfoDto {
     description: 'Session title',
   })
   title: string
-
-  @ApiProperty({
-    example: 'Learn the basics of Blender interface and navigation tools.',
-    description: 'Session description',
-  })
-  description: string
-
-  @ApiProperty({
-    example: 'images/session-thumbnail.jpg',
-    description: 'Session thumbnail path',
-  })
-  thumbnail: string | null
 }
 
 export class ScheduledProgramSessionDetailDto {
@@ -67,22 +54,28 @@ export class ScheduledProgramSessionDetailDto {
   status: ScheduledSessionStatus
 
   @ApiProperty({
-    type: SessionBasicInfoDto,
-    description: 'Basic session information',
+    example: true,
+    description: 'Whether this session is selected/included in the scheduled program',
   })
-  session: SessionBasicInfoDto
+  is_selected: boolean
 
   @ApiProperty({
-    example: '2025-07-22T07:28:31.584Z',
-    description: 'Creation timestamp',
+    example: '01982cd1-2bbb-7401-a492-94208c913e5e',
+    description: 'Session ID',
   })
-  created_at: Date
+  session_id: string
 
   @ApiProperty({
-    example: '2025-07-22T07:28:31.584Z',
-    description: 'Last update timestamp',
+    example: 1,
+    description: 'Session number in sequence',
   })
-  updated_at: Date
+  session_number: number
+
+  @ApiProperty({
+    example: 'Introduction to Blender Interface',
+    description: 'Session title',
+  })
+  session_title: string
 }
 
 export class ProgramDetailInfoDto {
@@ -97,48 +90,6 @@ export class ProgramDetailInfoDto {
     description: 'Program title',
   })
   title: string
-
-  @ApiProperty({
-    example: 'Learn the fundamentals of 3D modeling using Blender software',
-    description: 'Program description',
-  })
-  description: string
-
-  @ApiProperty({
-    example: 'This comprehensive course covers everything from basic modeling to advanced animation techniques, perfect for aspiring 3D artists.',
-    description: 'What the course is about',
-  })
-  what_course_about: string
-
-  @ApiProperty({
-    example: 'beginner',
-    description: 'Program difficulty level',
-  })
-  level: string
-
-  @ApiProperty({
-    example: 'Blender',
-    description: 'Software used in the program',
-  })
-  software: string
-
-  @ApiProperty({
-    example: 'images/course-card.jpg',
-    description: 'Course card photo path',
-  })
-  course_card_photo: string | null
-
-  @ApiProperty({
-    example: 'images/course-details.gif',
-    description: 'Course details GIF path',
-  })
-  course_details_gif: string | null
-
-  @ApiProperty({
-    example: 'videos/preview.mp4',
-    description: 'Preview video path',
-  })
-  preview_video: string | null
 
   @ApiProperty({
     example: '299.99',
@@ -159,18 +110,6 @@ export class InstructorDetailInfoDto {
     description: 'Instructor name',
   })
   name: string
-
-  @ApiProperty({
-    example: 'john.smith@example.com',
-    description: 'Instructor email',
-  })
-  email: string
-
-  @ApiProperty({
-    example: 'Expert in 3D animation with 10+ years of experience in the industry.',
-    description: 'Instructor bio',
-  })
-  bio: string
 }
 
 export class ScheduledProgramDetailDto {
@@ -206,10 +145,22 @@ export class ScheduledProgramDetailDto {
   status: ScheduledProgramStatus
 
   @ApiProperty({
-    type: ProgramDetailInfoDto,
-    description: 'Detailed program information',
+    example: '01982ccf-ed17-73ef-8bbf-52ca0203861b',
+    description: 'Program ID',
   })
-  program: ProgramDetailInfoDto
+  program_id: string
+
+  @ApiProperty({
+    example: 'Blender 3D Modeling Fundamentals',
+    description: 'Program title',
+  })
+  program_title: string
+
+  @ApiProperty({
+    example: '299.99',
+    description: 'Program price',
+  })
+  program_price: string
 
   @ApiProperty({
     type: [InstructorDetailInfoDto],
@@ -264,4 +215,4 @@ export class ScheduledProgramDetailDto {
     description: 'Deletion timestamp if soft deleted',
   })
   deleted_at: Date | null
-} 
+}

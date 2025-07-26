@@ -1,6 +1,9 @@
+import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
+import { Pagination } from '@common/dtos'
+import { Role } from '@common/enums'
+import { AccessTokenGuard, RolesGuard } from '@common/guards'
 import {
   Body,
-  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
@@ -9,85 +12,103 @@ import {
   Post,
   Put,
   Query,
-  UseInterceptors,
+  UseGuards,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { FindOptionsWhere } from 'typeorm'
-import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
-import { Paginate } from '../../../common/decorators/paginate'
-import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
-import { Pagination } from '../../../common/dtos'
-import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
 import {
   CreateScheduledProgramDto,
+  ScheduledProgramDetailDto,
   ScheduledProgramFilterDto,
   ScheduledProgramResponseDto,
   ScheduledProgramSummaryDto,
-  ScheduledProgramDetailDto,
   UpdateScheduledProgramDto,
 } from '../dtos'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
-import { ScheduledProgramStatusService } from '../services/scheduled-program-status.service'
 import { ScheduledProgramService } from '../services/scheduled-program.service'
 
 @ApiTags('scheduled-programs')
 @ApiBearerAuth()
-@UseInterceptors(ClassSerializerInterceptor)
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('scheduled-programs')
 export class ScheduledProgramController {
-  constructor(
-    private readonly scheduledProgramService: ScheduledProgramService,
-    private readonly scheduledProgramStatusService: ScheduledProgramStatusService,
-  ) { }
+  constructor(private readonly scheduledProgramService: ScheduledProgramService) { }
 
   @Get()
-  @UseInterceptors(CustomCacheInterceptor)
   @CacheTTL(15 * 60 * 1000) // 15 minutes
   @ApiOperation({
     summary: 'Get all scheduled programs with pagination and filtering (lightweight)',
+    description: 'Retrieve a paginated list of scheduled programs with essential information',
   })
   @ApiResponse({
     status: 200,
-    type: ScheduledProgramSummaryDto,
-    isArray: true,
-    description: 'List of scheduled programs with essential information only',
+    description: 'Successfully retrieved paginated scheduled programs',
+    schema: {
+      type: 'object',
+      properties: {
+        totalCount: { type: 'number', example: 10 },
+        pages: { type: 'number', example: 2 },
+        items: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/ScheduledProgramSummaryDto' },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
   })
   @SwaggerDocumentationPaginationQuery()
   async findAllScheduledPrograms(
     @Paginate() pagination: Pagination,
     @Query() filter: ScheduledProgramFilterDto,
-  ) {
+  ): Promise<{ totalCount: number; pages: number; items: ScheduledProgramSummaryDto[] }> {
     return await this.scheduledProgramService.findAllSummary(filter, pagination)
   }
 
   @Get(':id')
-  @UseInterceptors(CustomCacheInterceptor)
   @CacheTTL(30 * 60 * 1000) // 30 minutes
-  @ApiOperation({ summary: 'Get scheduled program by id with complete details' })
+  @ApiOperation({
+    summary: 'Get scheduled program by id with complete details',
+    description:
+      'Retrieve a specific scheduled program with all sessions (selected and unselected) in flattened format',
+  })
   @ApiResponse({
     status: 200,
     type: ScheduledProgramDetailDto,
-    description: 'The found scheduled program with complete information',
+    description: 'The found scheduled program with complete information including all sessions',
   })
-  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid UUID format',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Scheduled program not found',
+  })
   async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramDetailDto> {
     return await this.scheduledProgramService.findOneDetail(id)
   }
 
-  @Get(':id/full')
-  @UseInterceptors(CustomCacheInterceptor)
-  @CacheTTL(60 * 60 * 1000) // 60 minutes
-  @ApiOperation({ summary: 'Get scheduled program with all original data (for admin)' })
-  @ApiResponse({
-    status: 200,
-    type: ScheduledProgramResponseDto,
-    description: 'The found scheduled program with all original data',
-  })
-  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
-  async findOneFull(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramResponseDto> {
-    const scheduledProgram = await this.scheduledProgramService.findOneBy({ id })
-    return this.transformToResponseDto(scheduledProgram)
-  }
+  // @Get(':id/full')
+  // @CacheTTL(60 * 60 * 1000) // 60 minutes
+  // @ApiOperation({ summary: 'Get scheduled program with all original data (for admin)' })
+  // @ApiResponse({
+  //   status: 200,
+  //   type: ScheduledProgramResponseDto,
+  //   description: 'The found scheduled program with all original data',
+  // })
+  // @ApiResponse({ status: 404, description: 'Scheduled program not found' })
+  // async findOneFull(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramResponseDto> {
+  //   const scheduledProgram = await this.scheduledProgramService.findOneBy({ id })
+  //   return this.transformToResponseDto(scheduledProgram)
+  // }
 
   @Post()
   @ApiOperation({ summary: 'Create a new scheduled program' })
@@ -107,7 +128,8 @@ export class ScheduledProgramController {
   @Put(':id')
   @ApiOperation({
     summary: 'Update scheduled program dynamically',
-    description: 'Supports all update scenarios: add/remove sessions, change times, add/remove instructors, etc.'
+    description:
+      'Supports all update scenarios: add/remove sessions, change times, add/remove instructors, etc.',
   })
   @ApiResponse({
     status: 200,
@@ -120,7 +142,10 @@ export class ScheduledProgramController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateScheduledProgramDto,
   ): Promise<ScheduledProgramResponseDto> {
-    const scheduledProgram = await this.scheduledProgramService.updateScheduledProgram(id, updateDto)
+    const scheduledProgram = await this.scheduledProgramService.updateScheduledProgram(
+      id,
+      updateDto,
+    )
     return this.transformToResponseDto(scheduledProgram)
   }
 

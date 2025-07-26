@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   IsArray,
+  IsBoolean,
   IsDate,
   IsNumber,
   IsOptional,
@@ -22,8 +23,16 @@ export class UpdateProgramScheduledSessionDto {
   session_id: string
 
   @ApiPropertyOptional({
+    example: true,
+    description: 'Whether this session should be selected/included in the scheduled program. When false, scheduling data is ignored.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  is_selected?: boolean
+
+  @ApiPropertyOptional({
     example: '2024-01-20T10:00:00Z',
-    description: 'Date and time when the session is scheduled (null to deselect)',
+    description: 'Date and time when the session is scheduled (required when is_selected is true)',
   })
   @IsOptional()
   @Type(() => Date)
@@ -32,7 +41,7 @@ export class UpdateProgramScheduledSessionDto {
 
   @ApiPropertyOptional({
     example: '10:00:00',
-    description: 'Start time of the session in HH:mm:ss format (null to deselect)',
+    description: 'Start time of the session in HH:mm:ss format (required when is_selected is true)',
   })
   @IsOptional()
   @IsString()
@@ -43,7 +52,7 @@ export class UpdateProgramScheduledSessionDto {
 
   @ApiPropertyOptional({
     example: '12:00:00',
-    description: 'End time of the session in HH:mm:ss format (null to deselect)',
+    description: 'End time of the session in HH:mm:ss format (required when is_selected is true)',
   })
   @IsOptional()
   @IsString()
@@ -97,7 +106,7 @@ export class UpdateScheduledProgramDto {
   @ApiPropertyOptional({
     type: [UpdateProgramScheduledSessionDto],
     description:
-      'Array of sessions with their updated scheduling details. Use null values to deselect sessions.',
+      'Array of sessions with their updated scheduling details. Use is_selected: false to deselect sessions, is_selected: true with scheduling data to select sessions.',
   })
   @IsOptional()
   @IsArray()
