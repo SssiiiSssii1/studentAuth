@@ -1,8 +1,7 @@
 import { ConflictException, Injectable, Logger } from '@nestjs/common'
-import { FindOptionsSelect, In, Like } from 'typeorm'
+import { In, Like } from 'typeorm'
 import { AbstractService } from '../../../common/abstract/abstract.service'
-import { Pagination } from '../../../common/dtos/pagination.dto'
-import { CreateTagDto, TagFilterDto, UpdateTagDto } from '../dtos'
+import { CreateTagDto, UpdateTagDto } from '../dtos'
 import { TagEntity } from '../entities/tag.entity'
 import { TagRepository } from '../repositories/tag.repository'
 

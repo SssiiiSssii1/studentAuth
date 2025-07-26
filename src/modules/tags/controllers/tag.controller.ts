@@ -1,41 +1,63 @@
 import {
+  CacheTTL,
+  Paginate,
+  Roles,
+  SwaggerDocumentationPaginationQuery,
+} from '@common/decorators'
+import { Pagination } from '@common/dtos'
+import { Role } from '@common/enums'
+import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import {
   Body,
-  ClassSerializerInterceptor,
   Controller,
   Get,
   Post,
   Query,
-  UseInterceptors,
+  UseGuards,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
-import { Paginate } from '../../../common/decorators/paginate'
-import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
-import { Pagination } from '../../../common/dtos'
-import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
 import { CreateTagDto, TagFilterDto } from '../dtos'
 import { TagEntity } from '../entities/tag.entity'
 import { TagService } from '../services/tag.service'
 
 @ApiTags('tags')
 @ApiBearerAuth()
-@UseInterceptors(ClassSerializerInterceptor)
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('tags')
 export class TagController {
   constructor(private readonly tagService: TagService) { }
 
   @Get()
-  @UseInterceptors(CustomCacheInterceptor)
   @CacheTTL(30 * 60 * 1000) // 30 minutes
-  @ApiOperation({ summary: 'Get all tags with pagination and filtering' })
+  @ApiOperation({
+    summary: 'Get all tags with pagination and filtering',
+    description: 'Retrieve a paginated list of tags with optional filtering',
+  })
   @ApiResponse({
     status: 200,
-    type: TagEntity,
-    isArray: true,
-    description: 'List of tags',
+    description: 'Successfully retrieved paginated tags',
+    schema: {
+      type: 'object',
+      properties: {
+        totalCount: { type: 'number', example: 15 },
+        pages: { type: 'number', example: 2 },
+        items: {
+          type: 'array',
+          items: { $ref: '#/components/schemas/TagEntity' },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
   })
   @SwaggerDocumentationPaginationQuery()
-  async findAllTags(@Paginate() pagination: Pagination, @Query() filter: TagFilterDto) {
+  async findAllTags(
+    @Paginate() pagination: Pagination,
+    @Query() filter: TagFilterDto,
+  ): Promise<{ totalCount: number; pages: number; items: TagEntity[] }> {
     return this.tagService.findAllWithPagination(filter.toWhereClause(), [], pagination, {
       id: true,
       name: true,
@@ -43,7 +65,6 @@ export class TagController {
   }
 
   // @Get(':id')
-  // @UseInterceptors(CustomCacheInterceptor)
   // @CacheTTL(60 * 60 * 1000) // 1 hour
   // @ApiOperation({ summary: 'Get tag by id' })
   // @ApiResponse({
@@ -57,12 +78,27 @@ export class TagController {
   // }
 
   @Post()
-  @ApiOperation({ summary: 'Create a new tag' })
+  @ApiOperation({
+    summary: 'Create a new tag',
+    description: 'Create a new tag with the provided name',
+  })
   @ApiBody({ type: CreateTagDto })
   @ApiResponse({
     status: 201,
     description: 'Tag created successfully',
     type: TagEntity,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid input data or validation errors',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Conflict - Tag with this name already exists',
   })
   async createTag(@Body() createDto: CreateTagDto): Promise<TagEntity> {
     return this.tagService.createTag(createDto)
@@ -99,7 +135,6 @@ export class TagController {
   // }
 
   // @Get('search/:name')
-  // @UseInterceptors(CustomCacheInterceptor)
   // @CacheTTL(15 * 60 * 1000) // 15 minutes
   // @ApiOperation({ summary: 'Search tags by name' })
   // @ApiResponse({
