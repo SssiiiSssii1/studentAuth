@@ -1,14 +1,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { AbstractService } from '../../../common/abstract/abstract.service'
-import { Pagination } from '../../../common/dtos/pagination.dto'
-import { SessionMaterialType } from '../../../common/enums'
+import { UploadEntityType } from '../../../common/enums'
 import { StorageService } from '../../../common/services/storage/storage.service'
 import { SessionRepository } from '../../sessions/repositories/session.repository'
-import {
-  CreateSessionMaterialDto,
-  SessionMaterialFilterDto,
-  UpdateSessionMaterialDto,
-} from '../dtos'
+import { UploadRepository } from '../../uploads/repositories/upload.repository'
+import { CreateSessionMaterialDto, UpdateSessionMaterialDto } from '../dtos'
 import { SessionMaterialEntity } from '../entities/session-material.entity'
 import { SessionMaterialRepository } from '../repositories/session-material.repository'
 
@@ -20,12 +16,12 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
     private readonly sessionMaterialRepository: SessionMaterialRepository,
     private readonly sessionRepository: SessionRepository,
     private readonly storageService: StorageService,
+    private readonly uploadRepository: UploadRepository,
   ) {
     super(sessionMaterialRepository)
   }
 
   async createSessionMaterial(createDto: CreateSessionMaterialDto): Promise<SessionMaterialEntity> {
-    // Fetch the session entity to establish the relationship
     const session = await this.sessionRepository.findOneBy({
       id: createDto.session_id,
     })
@@ -33,11 +29,10 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
       throw new NotFoundException(`Session with ID ${createDto.session_id} not found`)
     }
 
-    // Initialize arrays if not provided and set the session relationship
     const { session_id, ...dtoWithoutSessionId } = createDto
     const materialData = {
       ...dtoWithoutSessionId,
-      session: session, // Set the actual session entity
+      session: session,
       files: createDto.files || [],
       videos: createDto.videos || [],
       links: createDto.links || [],
@@ -67,16 +62,23 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
     return await this.sessionMaterialRepository.save(material)
   }
 
-  async findFilteredSessionMaterials(
-    filter: SessionMaterialFilterDto,
-    pagination: Pagination,
-  ): Promise<{
-    totalCount: number
-    pages: number
-    items: SessionMaterialEntity[]
-  }> {
-    const whereClause = filter.toWhereClause()
-    return await this.findAllWithPagination(whereClause, ['session'], pagination)
+  async updateSessionMaterialBySessionId(
+    sessionId: string,
+    updateDto: UpdateSessionMaterialDto,
+  ): Promise<SessionMaterialEntity> {
+    await this.validateSessionExists(sessionId)
+
+    const material = await this.sessionMaterialRepository.findOne({
+      where: { session: { id: sessionId } },
+      relations: ['session'],
+    })
+
+    if (!material) {
+      throw new NotFoundException(`No session material found for session with ID ${sessionId}`)
+    }
+
+    Object.assign(material, updateDto)
+    return await this.sessionMaterialRepository.save(material)
   }
 
   async findMaterialBySession(sessionId: string): Promise<SessionMaterialEntity | null> {
@@ -85,26 +87,6 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
       where: { session: { id: sessionId } },
       relations: ['session'],
     })
-  }
-
-  async findMaterialsByType(type: SessionMaterialType): Promise<SessionMaterialEntity[]> {
-    const queryBuilder = this.sessionMaterialRepository
-      .createQueryBuilder('material')
-      .leftJoinAndSelect('material.session', 'session')
-
-    switch (type) {
-      case SessionMaterialType.FILE:
-        queryBuilder.where('jsonb_array_length(material.files) > 0')
-        break
-      case SessionMaterialType.VIDEO:
-        queryBuilder.where('jsonb_array_length(material.videos) > 0')
-        break
-      case SessionMaterialType.LINK:
-        queryBuilder.where('jsonb_array_length(material.links) > 0')
-        break
-    }
-
-    return await queryBuilder.getMany()
   }
 
   async addFileToSession(
@@ -118,7 +100,6 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
     })
 
     if (!sessionMaterial) {
-      // Create new session material if none exists
       sessionMaterial = await this.createSessionMaterial({
         session_id: sessionId,
         files: [{ title: fileTitle, file_url: fileUrl }],
@@ -126,16 +107,14 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
         links: [],
       })
     } else {
-      // Check if file already exists in session material
       const currentFiles = sessionMaterial.files || []
       const fileExists = currentFiles.some(file => file.file_url === fileUrl)
 
       if (fileExists) {
         this.logger.log(`File already exists in session material: ${fileUrl}`)
-        return sessionMaterial // Return existing without adding duplicate
+        return sessionMaterial
       }
 
-      // Add file to existing session material only if it doesn't exist
       sessionMaterial.files = [...currentFiles, { title: fileTitle, file_url: fileUrl }]
       sessionMaterial = await this.sessionMaterialRepository.save(sessionMaterial)
     }
@@ -148,9 +127,8 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
     programId: string,
     fileTitle: string,
   ): Promise<{ success: boolean; message: string }> {
-    // Validate session exists and belongs to the program
     const session = await this.sessionRepository.findOne({
-      where: { id: sessionId, program_id: programId },
+      where: { id: sessionId, program: { id: programId } },
       relations: ['session_material'],
     })
 
@@ -165,25 +143,37 @@ export class SessionMaterialService extends AbstractService<SessionMaterialEntit
     const sessionMaterial = session.session_material
     const currentFiles = sessionMaterial.files || []
 
-    // Find the file to remove
     const fileToRemove = currentFiles.find(file => file.title === fileTitle)
     if (!fileToRemove) {
       throw new NotFoundException(`File with title "${fileTitle}" not found in session materials`)
     }
 
-    // Remove the file from storage
     try {
       await this.storageService.deleteFile(fileToRemove.file_url, 'documents')
       this.logger.log(`Deleted file from storage: ${fileToRemove.file_url}`)
     } catch (error) {
       this.logger.error(`Failed to delete file from storage: ${fileToRemove.file_url}`, error)
-      // Continue with database cleanup even if storage deletion fails
     }
 
-    // Remove the file from the files array
+    try {
+      const uploadRecord = await this.uploadRepository.findOne({
+        where: {
+          entity_type: UploadEntityType.SESSION_MATERIAL,
+          entity_id: sessionId,
+          file_path: fileToRemove.file_url,
+        },
+      })
+
+      if (uploadRecord) {
+        await this.uploadRepository.delete(uploadRecord.id)
+        this.logger.log(`Deleted upload record for file: ${fileToRemove.file_url}`)
+      }
+    } catch (error) {
+      this.logger.error(`Failed to delete upload record for file: ${fileToRemove.file_url}`, error)
+    }
+
     const updatedFiles = currentFiles.filter(file => file.title !== fileTitle)
 
-    // Update the session material
     await this.sessionMaterialRepository.update(sessionMaterial.id, {
       files: updatedFiles,
     })

@@ -1,6 +1,8 @@
+import { CacheTTL, Roles } from '@common/decorators'
+import { Role } from '@common/enums'
+import { AccessTokenGuard, RolesGuard } from '@common/guards'
 import {
   Body,
-  ClassSerializerInterceptor,
   Controller,
   Delete,
   Get,
@@ -8,84 +10,43 @@ import {
   ParseUUIDPipe,
   Post,
   Put,
-  Query,
-  UseInterceptors,
+  UseGuards,
 } from '@nestjs/common'
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
-import { FindOptionsWhere } from 'typeorm'
-import { CacheTTL } from '../../../common/decorators/cacheKey.decorator'
-import { Paginate } from '../../../common/decorators/paginate'
-import { SwaggerDocumentationPaginationQuery } from '../../../common/decorators/swagger-paginate-decorator'
-import { Pagination } from '../../../common/dtos'
-import { SessionMaterialType } from '../../../common/enums'
-import { CustomCacheInterceptor } from '../../../common/interceptors/cache.interceptor'
-import {
-  CreateSessionMaterialDto,
-  SessionMaterialFilterDto,
-  UpdateSessionMaterialDto,
-} from '../dtos'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { CreateSessionMaterialDto, UpdateSessionMaterialDto } from '../dtos'
 import { SessionMaterialEntity } from '../entities/session-material.entity'
 import { SessionMaterialService } from '../services/session-material.service'
 
 @ApiTags('session-materials')
 @ApiBearerAuth()
-@UseInterceptors(ClassSerializerInterceptor)
+@UseGuards(AccessTokenGuard, RolesGuard)
+@Roles(Role.ADMIN)
 @Controller('session-materials')
 export class SessionMaterialController {
-  constructor(
-    private readonly sessionMaterialService: SessionMaterialService,
-  ) { }
-
-  @Get()
-  @UseInterceptors(CustomCacheInterceptor)
-  @CacheTTL(30 * 60 * 1000) // 30 minutes
-  @ApiOperation({
-    summary: 'Get all session materials with pagination and filtering',
-  })
-  @ApiResponse({
-    status: 200,
-    type: SessionMaterialEntity,
-    isArray: true,
-    description: 'List of session materials',
-  })
-  @SwaggerDocumentationPaginationQuery()
-  async findAllSessionMaterials(
-    @Paginate() pagination: Pagination,
-    @Query() filter: SessionMaterialFilterDto,
-  ) {
-    return this.sessionMaterialService.findFilteredSessionMaterials(
-      filter,
-      pagination,
-    )
-  }
-
-  @Get(':id')
-  @UseInterceptors(CustomCacheInterceptor)
-  @CacheTTL(60 * 60 * 1000) // 1 hour
-  @ApiOperation({ summary: 'Get session material by id' })
-  @ApiResponse({
-    status: 200,
-    type: SessionMaterialEntity,
-    description: 'The found session material',
-  })
-  @ApiResponse({ status: 404, description: 'Session material not found' })
-  async findOne(@Param('id', ParseUUIDPipe) id: string) {
-    return this.sessionMaterialService.findOneBy({ id })
-  }
+  constructor(private readonly sessionMaterialService: SessionMaterialService) { }
 
   @Post()
-  @ApiOperation({ summary: 'Create a new session material' })
+  @ApiOperation({
+    summary: 'Create a new session material',
+    description: 'Create session material with files for a specific session',
+  })
   @ApiBody({ type: CreateSessionMaterialDto })
   @ApiResponse({
     status: 201,
     description: 'Session material created successfully',
     type: SessionMaterialEntity,
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid input data or validation errors',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Session not found',
   })
   async createSessionMaterial(
     @Body() createDto: CreateSessionMaterialDto,
@@ -93,38 +54,41 @@ export class SessionMaterialController {
     return this.sessionMaterialService.createSessionMaterial(createDto)
   }
 
-  @Put(':id')
-  @ApiOperation({ summary: 'Update session material' })
+  @Put('session/:sessionId')
+  @ApiOperation({
+    summary: 'Update session material by session ID',
+    description: 'Update existing session material for a specific session',
+  })
+  @ApiBody({ type: UpdateSessionMaterialDto })
   @ApiResponse({
     status: 200,
     type: SessionMaterialEntity,
     description: 'The session material has been successfully updated.',
   })
-  @ApiResponse({ status: 404, description: 'Session material not found' })
-  @ApiBody({ type: UpdateSessionMaterialDto })
-  async updateSessionMaterial(
-    @Param('id', ParseUUIDPipe) id: string,
-    @Body() updateDto: UpdateSessionMaterialDto,
-  ) {
-    return this.sessionMaterialService.updateSessionMaterial(id, updateDto)
-  }
-
-  @Delete(':id')
-  @ApiOperation({ summary: 'Delete session material' })
   @ApiResponse({
-    status: 200,
-    description: 'The session material has been successfully deleted.',
+    status: 400,
+    description: 'Bad Request - Invalid UUID format or validation errors',
   })
-  @ApiResponse({ status: 404, description: 'Session material not found' })
-  async remove(@Param('id', ParseUUIDPipe) id: string) {
-    const conditions: FindOptionsWhere<SessionMaterialEntity> = {
-      id,
-    } as FindOptionsWhere<SessionMaterialEntity>
-    return this.sessionMaterialService.softDeleteBy(conditions)
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Session or session material not found',
+  })
+  async updateSessionMaterial(
+    @Param('sessionId', ParseUUIDPipe) sessionId: string,
+    @Body() updateDto: UpdateSessionMaterialDto,
+  ): Promise<SessionMaterialEntity> {
+    return this.sessionMaterialService.updateSessionMaterialBySessionId(sessionId, updateDto)
   }
 
   @Delete('file/:sessionId/:programId/:fileTitle')
-  @ApiOperation({ summary: 'Remove a file from session materials' })
+  @ApiOperation({
+    summary: 'Remove a file from session materials',
+    description: 'Remove a specific file from session materials by file title',
+  })
   @ApiResponse({
     status: 200,
     description: 'File removed successfully from session materials',
@@ -132,9 +96,20 @@ export class SessionMaterialController {
       type: 'object',
       properties: {
         success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'File "dummy-pdf_2.pdf" removed successfully from session materials' },
+        message: {
+          type: 'string',
+          example: 'File "dummy-pdf_2.pdf" removed successfully from session materials',
+        },
       },
     },
+  })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid UUID format',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
   })
   @ApiResponse({
     status: 404,
@@ -148,37 +123,36 @@ export class SessionMaterialController {
     return this.sessionMaterialService.removeFileFromSession(
       sessionId,
       programId,
-      decodeURIComponent(fileTitle) // Decode URL-encoded file title
+      decodeURIComponent(fileTitle),
     )
   }
 
   @Get('session/:sessionId')
-  @UseInterceptors(CustomCacheInterceptor)
   @CacheTTL(30 * 60 * 1000) // 30 minutes
-  @ApiOperation({ summary: 'Get session material by session ID' })
+  @ApiOperation({
+    summary: 'Get session material by session ID',
+    description: 'Retrieve session material and associated files for a specific session',
+  })
   @ApiResponse({
     status: 200,
     description: 'Session material retrieved successfully',
     type: SessionMaterialEntity,
   })
+  @ApiResponse({
+    status: 400,
+    description: 'Bad Request - Invalid UUID format',
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Unauthorized - Invalid or missing authentication token',
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Session material not found',
+  })
   async getSessionMaterialBySession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
   ): Promise<SessionMaterialEntity | null> {
     return this.sessionMaterialService.findMaterialBySession(sessionId)
-  }
-
-  @Get('type/:type')
-  @UseInterceptors(CustomCacheInterceptor)
-  @CacheTTL(15 * 60 * 1000) // 15 minutes
-  @ApiOperation({ summary: 'Get session materials by type' })
-  @ApiResponse({
-    status: 200,
-    description: 'Session materials retrieved successfully',
-    type: [SessionMaterialEntity],
-  })
-  async getSessionMaterialsByType(
-    @Param('type') type: SessionMaterialType,
-  ): Promise<SessionMaterialEntity[]> {
-    return this.sessionMaterialService.findMaterialsByType(type)
   }
 }

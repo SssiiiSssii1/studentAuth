@@ -6,12 +6,14 @@ import { SessionMaterialController } from './controllers/session-material.contro
 import { SessionMaterialEntity } from './entities/session-material.entity'
 import { SessionMaterialRepository } from './repositories/session-material.repository'
 import { SessionMaterialService } from './services/session-material.service'
+import { UploadsModule } from '../uploads/uploads.module'
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([SessionMaterialEntity]),
     SessionsModule,
-    StorageModule
+    StorageModule,
+    UploadsModule
   ],
   controllers: [SessionMaterialController],
   providers: [SessionMaterialRepository, SessionMaterialService],
