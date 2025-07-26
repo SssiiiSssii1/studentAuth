@@ -1,13 +1,6 @@
-import { ScheduledSessionStatus } from '@common/enums'
 import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import {
-  IsDate,
-  IsEnum,
-  IsOptional,
-  IsString,
-  Matches,
-} from 'class-validator'
+import { IsDate, IsOptional, IsString, Matches } from 'class-validator'
 
 export class UpdateScheduledSessionDto {
   @ApiPropertyOptional({
@@ -40,13 +33,4 @@ export class UpdateScheduledSessionDto {
     message: 'end_time must be in HH:mm:ss format',
   })
   end_time?: string | null
-
-  @ApiPropertyOptional({
-    enum: ScheduledSessionStatus,
-    example: ScheduledSessionStatus.ONGOING,
-    description: 'Status of the scheduled session',
-  })
-  @IsOptional()
-  @IsEnum(ScheduledSessionStatus)
-  status?: ScheduledSessionStatus
-} 
+}

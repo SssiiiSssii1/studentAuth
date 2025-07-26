@@ -67,9 +67,9 @@ export class ScheduledSessionService extends AbstractService<ScheduledSessionEnt
       }
     }
 
-    if (updateDto.status) {
-      this.validateStatusTransition(scheduledSession.status, updateDto.status)
-    }
+    // if (updateDto.status) {
+    //   this.validateStatusTransition(scheduledSession.status, updateDto.status)
+    // }
 
     Object.assign(scheduledSession, updateDto)
     return await this.scheduledSessionRepository.save(scheduledSession)
