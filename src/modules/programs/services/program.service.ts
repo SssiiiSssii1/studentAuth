@@ -542,17 +542,70 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     for (const program of programs) {
       this.logger.log(`Cleaning up uploads for program ${program.id} before deletion`)
 
-      // Clean up associated uploads before deleting the program
       await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
         UploadEntityType.PROGRAM,
         program.id,
       )
 
-      // Call the parent's softDeleteBy method for this specific program
       const result = await super.softDeleteBy({ id: program.id })
       totalAffected += result.affected || 0
     }
 
     return { affected: totalAffected }
+  }
+
+
+
+  async deleteFileField(
+    programId: string,
+    field: 'course_card_photo' | 'course_details_gif'
+  ): Promise<{ success: boolean; message: string }> {
+    const program = await this.findOneBy({ id: programId })
+
+    if (!program) {
+      throw new NotFoundException(`Program with ID ${programId} not found`)
+    }
+
+    const currentFileUrl = program[field]
+    if (!currentFileUrl) {
+      return {
+        success: true,
+        message: `No ${field} to delete`
+      }
+    }
+
+    // Clear the field in the program entity
+    const updateData: any = {}
+    updateData[field] = null
+    await this.programRepository.update(programId, updateData)
+
+    // Find and delete the associated upload record
+    try {
+      const uploadRecord = await this.uploadRepository.findOne({
+        where: {
+          entity_type: UploadEntityType.PROGRAM,
+          entity_id: programId,
+          field: field === 'course_card_photo' ? UploadField.COURSE_CARD_PHOTO : UploadField.COURSE_DETAILS_GIF
+        }
+      })
+
+      if (uploadRecord) {
+        // Delete from storage
+        await this.storageService.deleteFile(currentFileUrl, 'images')
+
+        // Delete upload record (this will trigger cache invalidation)
+        await this.uploadRepository.delete(uploadRecord.id)
+
+        this.logger.log(`Deleted ${field} for program ${programId}: ${currentFileUrl}`)
+      }
+    } catch (error) {
+      this.logger.error(`Failed to delete ${field} file from storage or upload record`, error)
+      // Don't throw - the field is already cleared from the entity
+    }
+
+    return {
+      success: true,
+      message: `${field} deleted successfully`
+    }
   }
 }
