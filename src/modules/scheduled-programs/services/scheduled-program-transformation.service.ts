@@ -1,6 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common'
-import { ScheduledSessionStatus } from '../../../common/enums'
-import { ScheduledProgramDetailDto, ScheduledProgramSummaryDto } from '../dtos'
+import { ScheduledProgramDetailDto } from '../dtos'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
 import { ScheduledProgramPricingService } from './scheduled-program-pricing.service'
 
@@ -13,48 +12,33 @@ export class ScheduledProgramTransformationService {
   /**
    * Transform entity to summary DTO for list views
    */
-  transformToSummaryDto(entity: ScheduledProgramEntity): ScheduledProgramSummaryDto {
-    const pricingDetails = this.pricingService.calculatePricingDetails(
-      entity.program?.price ? Number(entity.program.price) : 0,
-      Number(entity.discount) || 0,
-    )
+  transformToSummaryDto(entity: ScheduledProgramEntity): any {
+    // const pricingDetails = this.pricingService.calculatePricingDetails(
+    //   entity.program?.price ? Number(entity.program.price) : 0,
+    //   Number(entity.discount) || 0,
+    // )
 
     // Count session statuses
-    const totalSessions = entity.scheduled_sessions?.length || 0
-    const scheduledCount =
-      entity.scheduled_sessions?.filter(
-        s =>
-          s.status === ScheduledSessionStatus.SCHEDULED ||
-          s.status === ScheduledSessionStatus.ONGOING ||
-          s.status === ScheduledSessionStatus.COMPLETED,
-      ).length || 0
-    const notScheduledCount = totalSessions - scheduledCount
+    // const totalSessions = entity.scheduled_sessions?.length || 0
+    // const scheduledCount =
+    //   entity.scheduled_sessions?.filter(
+    //     s =>
+    //       s.status === ScheduledSessionStatus.SCHEDULED ||
+    //       s.status === ScheduledSessionStatus.ONGOING ||
+    //       s.status === ScheduledSessionStatus.COMPLETED,
+    //   ).length || 0
+    // const notScheduledCount = totalSessions - scheduledCount
 
     return {
       id: entity.id,
       start_date: entity.start_date,
       end_date: entity.end_date,
-      discount: entity.discount,
       status: entity.status,
-      program: {
-        id: entity.program?.id || '',
-        title: entity.program?.title || '',
-        level: entity.program?.level || '',
-        software: entity.program?.software || '',
-        course_card_photo: entity.program?.course_card_photo || null,
-      },
       instructors:
         entity.instructors?.map(instructor => ({
           id: instructor.id,
           name: instructor.name,
         })) || [],
-      original_price: pricingDetails.originalPrice,
-      discounted_price: pricingDetails.discountedPrice,
-      discount_amount: pricingDetails.discountAmount,
-      has_discount: pricingDetails.hasDiscount,
-      total_sessions: totalSessions,
-      scheduled_sessions_count: scheduledCount,
-      not_scheduled_sessions_count: notScheduledCount,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     }
@@ -75,24 +59,13 @@ export class ScheduledProgramTransformationService {
       end_date: entity.end_date,
       discount: entity.discount,
       status: entity.status,
-      program: {
-        id: entity.program?.id || '',
-        title: entity.program?.title || '',
-        description: entity.program?.description || '',
-        what_course_about: entity.program?.what_course_about || '',
-        level: entity.program?.level || '',
-        software: entity.program?.software || '',
-        course_card_photo: entity.program?.course_card_photo || null,
-        course_details_gif: entity.program?.course_details_gif || null,
-        preview_video: entity.program?.preview_video || null,
-        price: entity.program?.price?.toString() || '0',
-      },
+      program_id: entity.program?.id || '',
+      program_title: entity.program?.title || '',
+      program_price: entity.program?.price?.toString() || '0',
       instructors:
         entity.instructors?.map(instructor => ({
           id: instructor.id,
           name: instructor.name,
-          email: instructor.email,
-          bio: instructor.bio,
         })) || [],
       scheduled_sessions:
         entity.scheduled_sessions?.map(scheduledSession => ({
@@ -101,15 +74,10 @@ export class ScheduledProgramTransformationService {
           start_time: scheduledSession.start_time,
           end_time: scheduledSession.end_time,
           status: scheduledSession.status,
-          session: {
-            id: scheduledSession.session?.id || '',
-            session_number: scheduledSession.session?.session_number || 0,
-            title: scheduledSession.session?.title || '',
-            description: scheduledSession.session?.description || '',
-            thumbnail: scheduledSession.session?.thumbnail || null,
-          },
-          created_at: scheduledSession.created_at,
-          updated_at: scheduledSession.updated_at,
+          is_selected: scheduledSession.is_selected,
+          session_id: scheduledSession.session?.id || '',
+          session_number: scheduledSession.session?.session_number || 0,
+          session_title: scheduledSession.session?.title || '',
         })) || [],
       original_price: pricingDetails.originalPrice,
       discounted_price: pricingDetails.discountedPrice,

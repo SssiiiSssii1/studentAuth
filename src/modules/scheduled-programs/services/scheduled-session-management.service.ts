@@ -1,4 +1,4 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common'
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { EntityManager, In } from 'typeorm'
 import { ScheduledSessionStatus } from '../../../common/enums'
 import { ScheduledSessionEntity } from '../../scheduled-sessions/entities/scheduled-session.entity'
@@ -236,6 +236,7 @@ export class ScheduledSessionManagementService {
     programId: string,
     scheduledSessionsData: Array<{
       session_id: string
+      is_selected?: boolean
       scheduled_date?: Date | null
       start_time?: string | null
       end_time?: string | null
@@ -277,35 +278,57 @@ export class ScheduledSessionManagementService {
 
       if (updateData) {
         // This session has update data provided
-        const isSelected =
-          updateData.scheduled_date !== null &&
-          updateData.start_time !== null &&
-          updateData.end_time !== null
+        let finalScheduledDate = updateData.scheduled_date
+        let finalStartTime = updateData.start_time
+        let finalEndTime = updateData.end_time
+        let isSelected = false
+
+        // Handle explicit is_selected flag
+        if (updateData.is_selected !== undefined) {
+          if (updateData.is_selected === true) {
+            // When selecting, require scheduling data
+            if (!finalScheduledDate || !finalStartTime || !finalEndTime) {
+              throw new BadRequestException(
+                `Cannot select session ${session.id} without complete scheduling data (scheduled_date, start_time, end_time)`
+              )
+            }
+            isSelected = true
+          } else {
+            // When explicitly deselecting, clear scheduling data
+            finalScheduledDate = null
+            finalStartTime = null
+            finalEndTime = null
+            isSelected = false
+          }
+        } else {
+          // No explicit is_selected flag, determine based on data completeness
+          isSelected = finalScheduledDate !== null && finalStartTime !== null && finalEndTime !== null
+        }
 
         if (existingScheduledSession) {
           // Update existing scheduled session
-          existingScheduledSession.scheduled_date = updateData.scheduled_date
-          existingScheduledSession.start_time = updateData.start_time
-          existingScheduledSession.end_time = updateData.end_time
+          existingScheduledSession.scheduled_date = finalScheduledDate
+          existingScheduledSession.start_time = finalStartTime
+          existingScheduledSession.end_time = finalEndTime
           existingScheduledSession.is_selected = isSelected
           existingScheduledSession.status = this.determineScheduledSessionStatus(
-            updateData.scheduled_date,
-            updateData.start_time,
-            updateData.end_time,
+            finalScheduledDate,
+            finalStartTime,
+            finalEndTime,
           )
 
           await manager.save(existingScheduledSession)
         } else {
           // Create new scheduled session
           const newScheduledSession = manager.create(ScheduledSessionEntity, {
-            scheduled_date: updateData.scheduled_date,
-            start_time: updateData.start_time,
-            end_time: updateData.end_time,
+            scheduled_date: finalScheduledDate,
+            start_time: finalStartTime,
+            end_time: finalEndTime,
             is_selected: isSelected,
             status: this.determineScheduledSessionStatus(
-              updateData.scheduled_date,
-              updateData.start_time,
-              updateData.end_time,
+              finalScheduledDate,
+              finalStartTime,
+              finalEndTime,
             ),
             scheduled_program: scheduledProgram,
             session: session,

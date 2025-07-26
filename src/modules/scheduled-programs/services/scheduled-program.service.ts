@@ -2,7 +2,9 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { DataSource, EntityManager } from 'typeorm'
 import { AbstractService } from '../../../common/abstract/abstract.service'
 import { Pagination } from '../../../common/dtos/pagination.dto'
-import { ScheduledProgramStatus } from '../../../common/enums'
+import { ScheduledProgramStatus, ScheduledSessionStatus } from '../../../common/enums'
+import { ScheduledSessionEntity } from '../../scheduled-sessions/entities/scheduled-session.entity'
+import { SessionEntity } from '../../sessions/entities/session.entity'
 import {
   CreateScheduledProgramDto,
   ScheduledProgramDetailDto,
@@ -189,7 +191,59 @@ export class ScheduledProgramService extends AbstractService<ScheduledProgramEnt
       throw new NotFoundException(`Scheduled program not found`)
     }
 
+    // Ensure all program sessions are represented in scheduled_sessions
+    await this.ensureAllSessionsRepresented(scheduledProgram)
+
     return this.pricingService.addPricingInformation(scheduledProgram)
+  }
+
+  /**
+   * Ensures all sessions from the base program are represented in the scheduled program,
+   * creating virtual unselected scheduled sessions for any missing ones
+   */
+  private async ensureAllSessionsRepresented(scheduledProgram: ScheduledProgramEntity): Promise<void> {
+    // Get all sessions from the base program
+    const allProgramSessions = await this.dataSource.manager.find(SessionEntity, {
+      where: { program: { id: scheduledProgram.program_id } },
+      order: { session_number: 'ASC' },
+    })
+
+    // Get existing scheduled session IDs
+    const existingSessionIds = new Set(
+      scheduledProgram.scheduled_sessions?.map(ss => ss.session?.id).filter(Boolean) || []
+    )
+
+    // Find missing sessions
+    const missingSessions = allProgramSessions.filter(session => !existingSessionIds.has(session.id))
+
+    // Create virtual scheduled sessions for missing ones
+    if (missingSessions.length > 0) {
+      const virtualScheduledSessions = missingSessions.map(session => {
+        const virtualScheduledSession = new ScheduledSessionEntity()
+        // Don't set id for virtual sessions - it will be undefined
+        virtualScheduledSession.scheduled_date = null
+        virtualScheduledSession.start_time = null
+        virtualScheduledSession.end_time = null
+        virtualScheduledSession.status = ScheduledSessionStatus.NOT_SCHEDULED
+        virtualScheduledSession.is_selected = false
+        virtualScheduledSession.session = session
+        virtualScheduledSession.scheduled_program = scheduledProgram
+        virtualScheduledSession.created_at = new Date()
+        virtualScheduledSession.updated_at = new Date()
+        return virtualScheduledSession
+      })
+
+      // Add virtual sessions to the existing ones
+      scheduledProgram.scheduled_sessions = [
+        ...(scheduledProgram.scheduled_sessions || []),
+        ...virtualScheduledSessions
+      ]
+
+      // Re-sort by session number
+      scheduledProgram.scheduled_sessions.sort((a, b) =>
+        (a.session?.session_number || 0) - (b.session?.session_number || 0)
+      )
+    }
   }
 
   override async findAllWithPagination(
