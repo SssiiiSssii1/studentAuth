@@ -4,10 +4,11 @@ import { ProgramService } from '@src/modules/programs/services/program.service'
 import { UnifiedUploadService } from '@src/modules/uploads/services/unified-upload.service'
 import { Not } from 'typeorm'
 import { AbstractService } from '../../../common/abstract/abstract.service'
-import { Pagination } from '../../../common/dtos/pagination.dto'
-import { UploadEntityType } from '../../../common/enums'
+import { UploadEntityType, UploadField } from '../../../common/enums'
 import { StorageService } from '../../../common/services/storage/storage.service'
-import { CreateSessionDto, SessionFilterDto, UpdateSessionDto } from '../dtos'
+import { ProgramRepository } from '../../programs/repositories/program.repository'
+import { UploadRepository } from '../../uploads/repositories/upload.repository'
+import { CreateSessionDto, UpdateSessionDto } from '../dtos'
 import { SessionEntity } from '../entities/session.entity'
 import { SessionRepository } from '../repositories/session.repository'
 
@@ -20,6 +21,8 @@ export class SessionService extends AbstractService<SessionEntity> {
     private readonly programService: ProgramService,
     private readonly unifiedUploadService: UnifiedUploadService,
     private readonly storageService: StorageService,
+    private readonly programRepository: ProgramRepository,
+    private readonly uploadRepository: UploadRepository,
   ) {
     super(sessionRepository)
   }
@@ -43,28 +46,11 @@ export class SessionService extends AbstractService<SessionEntity> {
 
   async updateSession(id: string, updateDto: UpdateSessionDto): Promise<SessionEntity> {
     const session = await this.findOneBy({ id })
-    const { session_number, ...updateData } = updateDto
-
-    if (session_number && session_number !== session.session_number) {
-      await this.validateSessionNumber(session.program_id, session_number, id)
-    }
+    const { ...updateData } = updateDto
 
     Object.assign(session, updateData)
-    if (session_number) {
-      session.session_number = session_number
-    }
 
     return await this.sessionRepository.save(session)
-  }
-
-  async findFilteredSessions(
-    filter: SessionFilterDto,
-    pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: SessionEntity[] }> {
-    const whereClause = filter.toWhereClause()
-    const relations = ['program', 'session_material']
-
-    return await this.findAllWithPagination(whereClause, relations, pagination)
   }
 
   async findSessionsByProgram(programId: string): Promise<SessionEntity[]> {
@@ -265,5 +251,75 @@ export class SessionService extends AbstractService<SessionEntity> {
     })
 
     return lastSession ? lastSession.session_number + 1 : 1
+  }
+
+  async createSessionForProgram(
+    programId: string,
+    createDto: CreateSessionDto,
+  ): Promise<SessionEntity> {
+    const program = await this.programRepository.findOneBy({ id: programId })
+    if (!program) {
+      throw new NotFoundException(`Program with ID ${programId} not found`)
+    }
+
+    const session = this.sessionRepository.create({
+      ...createDto,
+      program,
+    })
+
+    return await this.sessionRepository.save(session)
+  }
+
+  async deleteFileField(
+    sessionId: string,
+    field: 'thumbnail',
+  ): Promise<{ success: boolean; message: string }> {
+    const session = await this.findOneBy({ id: sessionId })
+
+    if (!session) {
+      throw new NotFoundException(`Session with ID ${sessionId} not found`)
+    }
+
+    const currentFileUrl = session[field]
+    if (!currentFileUrl) {
+      return {
+        success: true,
+        message: `No ${field} to delete`,
+      }
+    }
+
+    // Clear the field in the session entity
+    const updateData: any = {}
+    updateData[field] = null
+    await this.sessionRepository.update(sessionId, updateData)
+
+    // Find and delete the associated upload record
+    try {
+      const uploadRecord = await this.uploadRepository.findOne({
+        where: {
+          entity_type: UploadEntityType.SESSION,
+          entity_id: sessionId,
+          field: UploadField.SESSION_THUMBNAIL,
+        },
+      })
+
+      if (uploadRecord) {
+        // Delete from storage
+        await this.storageService.deleteFile(currentFileUrl, 'images')
+
+        // Delete upload record (this will trigger cache invalidation)
+        await this.uploadRepository.delete(uploadRecord.id)
+
+        this.logger.log(`Deleted ${field} for session ${sessionId}: ${currentFileUrl}`)
+      }
+    } catch (error) {
+      this.logger.error(`Failed to delete ${field} file from storage or upload record`, error)
+      // Don't throw - the field is already cleared from the entity
+    }
+
+    return {
+      success: true,
+      message: `${field} deleted successfully`,
+    }
   }
 }

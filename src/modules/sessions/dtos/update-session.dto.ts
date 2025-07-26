@@ -1,24 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger'
-import {
-  IsNumber,
-  IsOptional,
-  IsString,
-  MaxLength,
-  Min,
-  MinLength,
-} from 'class-validator'
+import { IsOptional, IsString, MaxLength, MinLength } from 'class-validator'
 
 export class UpdateSessionDto {
-  @ApiPropertyOptional({
-    example: 2,
-    description: 'Sequential number of the session within the program',
-    minimum: 1,
-  })
-  @IsOptional()
-  @IsNumber()
-  @Min(1)
-  session_number?: number
-
   @ApiPropertyOptional({
     example: 'Advanced Blender Modeling',
     description: 'Session title',
