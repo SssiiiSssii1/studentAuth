@@ -1,6 +1,6 @@
 import { CacheTTL, Roles } from '@common/decorators'
 import { Role } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -19,7 +19,7 @@ import { SessionMaterialService } from '../services/session-material.service'
 
 @ApiTags('session-materials')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('session-materials')
 export class SessionMaterialController {

@@ -1,7 +1,7 @@
 import { FilterQuery, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import { Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common'
 import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { AdminFilterDto } from '../dtos/admin-filter.dto'
@@ -11,7 +11,7 @@ import { AdminService } from '../services/admin.service'
 @ApiTags('Admin Management')
 @ApiBearerAuth()
 @Controller('admin')
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 export class AdminController {
     constructor(private adminService: AdminService) { }

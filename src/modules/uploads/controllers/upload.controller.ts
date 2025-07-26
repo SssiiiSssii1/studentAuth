@@ -1,6 +1,6 @@
 import { Roles } from '@common/decorators'
 import { Role, UploadEntityType, UploadField } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -23,7 +23,7 @@ import { UnifiedUploadService } from '../services'
 
 @ApiTags('uploads')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('uploads')
 export class UploadController {

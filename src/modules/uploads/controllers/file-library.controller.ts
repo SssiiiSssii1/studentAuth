@@ -7,7 +7,7 @@ import {
 } from '@common/decorators'
 import { Pagination } from '@common/dtos'
 import { FileCategory, Role, SupportedFileType } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -30,7 +30,7 @@ import { FileLibraryService } from '../services/file-library.service'
 
 @ApiTags('file-library')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('file-library')
 export class FileLibraryController {

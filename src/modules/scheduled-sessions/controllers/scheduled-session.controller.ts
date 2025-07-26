@@ -1,6 +1,6 @@
 import { CacheTTL, Roles } from '@common/decorators'
 import { Role, ScheduledSessionStatus } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -26,7 +26,7 @@ import { ScheduledSessionService } from '../services/scheduled-session.service'
 
 @ApiTags('scheduled-sessions')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('scheduled-sessions')
 export class ScheduledSessionController {

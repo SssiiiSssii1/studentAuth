@@ -6,7 +6,7 @@ import {
 } from '@common/decorators'
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -22,7 +22,7 @@ import { TagService } from '../services/tag.service'
 
 @ApiTags('tags')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('tags')
 export class TagController {

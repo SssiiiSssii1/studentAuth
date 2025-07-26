@@ -24,7 +24,6 @@ import {
   GetRefreshToken,
 } from '../../../common/decorators/CurrentUser.decorator'
 import { Public } from '../../../common/decorators/Public.decorator'
-import { AccessTokenGuard } from '../../../common/guards/access-token.guard'
 import { RefreshTokenGuard } from '../../../common/guards/refresh-token.guard'
 import { AbstractResponse, GenericResponse } from '../../../common/helpers/nest.helper'
 import { ServerRequest } from '../../../common/types/server.type'
@@ -77,6 +76,7 @@ export class AuthController {
     return this.authService.login(loginDto, res)
   }
 
+  @Public()
   @UseGuards(RefreshTokenGuard)
   @HttpCode(200)
   @Post('refresh-token')
@@ -113,7 +113,6 @@ export class AuthController {
     return this.authService.refreshToken(refreshToken, res)
   }
 
-  @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @HttpCode(200)
   @Post('logout')
@@ -139,7 +138,6 @@ export class AuthController {
     return { message: 'Logged out successfully' }
   }
 
-  @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @Patch('change-password')
   @ApiOperation({
@@ -159,7 +157,6 @@ export class AuthController {
     return { message: 'Password updated successfully' }
   }
 
-  @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @Patch('change-email')
   @ApiOperation({
@@ -247,7 +244,6 @@ export class AuthController {
     return await this.authService.resetPasswordWithOtp(data, otp)
   }
 
-  @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @Post('validate-password')
   @ApiOperation({
@@ -269,7 +265,6 @@ export class AuthController {
     return await this.authService.validatePassword(user.email, password)
   }
 
-  @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @Get('me')
   @ApiOperation({

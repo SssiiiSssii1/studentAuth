@@ -1,7 +1,7 @@
 import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -22,7 +22,7 @@ import { InstructorService } from '../services/instructor.service'
 
 @ApiTags('instructors')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('instructors')
 export class InstructorController {

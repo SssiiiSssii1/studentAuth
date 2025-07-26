@@ -10,7 +10,8 @@ import { EnumsModule } from '@modules/enums/enums.module'
 import { ProgramManagementModule } from '@modules/program-management/program-management.module'
 import { RefreshTokenModule } from '@modules/refresh-token/refreshToken.module'
 import { Module } from '@nestjs/common'
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
+import { AccessTokenGuard } from './common'
 
 @Module({
   imports: [
@@ -35,6 +36,10 @@ import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core'
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
     },
+    {
+      provide: APP_GUARD,
+      useClass: AccessTokenGuard,
+    }
   ],
 })
 export class AppModule { }

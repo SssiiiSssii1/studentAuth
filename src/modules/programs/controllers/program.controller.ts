@@ -1,7 +1,7 @@
 import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
-import { AccessTokenGuard, RolesGuard } from '@common/guards'
+import { RolesGuard } from '@common/guards'
 import {
   Body,
   Controller,
@@ -29,7 +29,7 @@ import { ProgramService } from '../services/program.service'
 
 @ApiTags('programs')
 @ApiBearerAuth()
-@UseGuards(AccessTokenGuard, RolesGuard)
+@UseGuards(RolesGuard)
 @Roles(Role.ADMIN)
 @Controller('programs')
 export class ProgramController {
