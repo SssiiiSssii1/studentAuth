@@ -1,0 +1,30 @@
+name: Development CI/CD
+
+on:
+  push:
+    branches:
+      - develop # Runs when code is pushed to the development branch
+
+jobs:
+  deploy:
+    runs-on: runner_2
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Write DEV_APP_ENV to .env
+        run: |
+          cat << 'EOF' > .env
+          ${{ vars.DEV_APP_ENV }}
+          EOF
+
+      - name: Stop and Remove Existing Container (if running)
+        run: |
+          docker stop krakenz-lms-backend || true
+          docker rm krakenz-lms-backend || true
+
+      - name: Run Docker Container
+        run: |
+          docker build -t krakenz-lms-backend .
+          docker run -d -p 6779:3000 --name krakenz-lms-backend krakenz-lms-backend
