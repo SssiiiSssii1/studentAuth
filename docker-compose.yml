@@ -1,10 +1,11 @@
-version: "3.8"
+version: '3.8'
 
 services:
   krakenz:
     build: .
     container_name: krakenz-lms-backend
     ports:
-      - "6779:3000"
+      - '6779:3000'
     env_file:
       - .env
+    restart: always
