@@ -21,10 +21,8 @@ jobs:
 
       - name: Stop and Remove Existing Container (if running)
         run: |
-          docker stop krakenz-lms-backend || true
-          docker rm krakenz-lms-backend || true
+          docker-compose down
 
       - name: Run Docker Container
         run: |
-          docker build -t krakenz-lms-backend .
-          docker run -d -p 6779:3000 --name krakenz-lms-backend krakenz-lms-backend
+          docker-compose up -d --build

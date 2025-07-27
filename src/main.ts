@@ -10,7 +10,6 @@ import { FastifyAdapter } from '@nestjs/platform-fastify'
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger'
 import { AppModule } from '@src/app.module'
 import { FastifyReply, FastifyRequest } from 'fastify'
-import 'tsconfig-paths/register'
 
 process.on('unhandledRejection', (reason: any, promise: Promise<any>) => {
   const rejectionLogger = new Logger('UnhandledPromiseRejection')
