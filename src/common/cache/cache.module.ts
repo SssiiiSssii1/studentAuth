@@ -10,19 +10,21 @@ const cacheModule = CacheModule.registerAsync<RedisClientOptions>({
     useFactory: async (configService: CustomConfigService) => {
         const url = configService.getRedisUrl()
 
-        const isLocal = url.includes('localhost') || url.includes('127.0.0.1') || url.includes('0.0.0.0')
+        // const isLocal = url.includes('localhost') || url.includes('127.0.0.1') || url.includes('0.0.0.0')
 
-        const store = await redisStore({
-            url,
-            ...(isLocal
-                ? {}
-                : {
-                    socket: {
-                        tls: true,
-                        rejectUnauthorized: false,
-                    },
-                }),
-        })
+        // const store = await redisStore({
+        //     url,
+        //     ...(isLocal
+        //         ? {}
+        //         : {
+        //             socket: {
+        //                 tls: true,
+        //                 rejectUnauthorized: false,
+        //             },
+        //         }),
+        // })
+
+        const store = await redisStore({ url })
 
         return {
             store,
