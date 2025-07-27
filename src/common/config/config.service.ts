@@ -39,7 +39,6 @@ export class CustomConfigService {
   // Database Configuration - No defaults for security
   getDbHost(): string {
     const host = this.configService.get<string>('DB_HOST')
-    console.log('host', host)
     if (!host) {
       throw new Error('DB_HOST environment variable is required')
     }
