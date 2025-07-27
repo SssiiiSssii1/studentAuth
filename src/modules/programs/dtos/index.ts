@@ -1,5 +1,6 @@
 export { CreateProgramDto } from './create-program.dto'
 export { ProgramFilterDto } from './program-filter.dto'
+export { ProgramPaginatedResponseDto } from './program-paginated-response.dto'
 export {
   ProgramDetailDto,
   ProgramSummaryDto,
