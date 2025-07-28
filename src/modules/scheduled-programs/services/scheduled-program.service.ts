@@ -9,7 +9,7 @@ import {
   CreateScheduledProgramDto,
   ScheduledProgramDetailDto,
   ScheduledProgramFilterDto,
-  ScheduledProgramSummaryDto,
+  ScheduledProgramPaginatedResponseDto,
   UpdateScheduledProgramDto,
 } from '../dtos'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
@@ -201,7 +201,9 @@ export class ScheduledProgramService extends AbstractService<ScheduledProgramEnt
    * Ensures all sessions from the base program are represented in the scheduled program,
    * creating virtual unselected scheduled sessions for any missing ones
    */
-  private async ensureAllSessionsRepresented(scheduledProgram: ScheduledProgramEntity): Promise<void> {
+  private async ensureAllSessionsRepresented(
+    scheduledProgram: ScheduledProgramEntity,
+  ): Promise<void> {
     // Get all sessions from the base program
     const allProgramSessions = await this.dataSource.manager.find(SessionEntity, {
       where: { program: { id: scheduledProgram.program_id } },
@@ -210,11 +212,13 @@ export class ScheduledProgramService extends AbstractService<ScheduledProgramEnt
 
     // Get existing scheduled session IDs
     const existingSessionIds = new Set(
-      scheduledProgram.scheduled_sessions?.map(ss => ss.session?.id).filter(Boolean) || []
+      scheduledProgram.scheduled_sessions?.map(ss => ss.session?.id).filter(Boolean) || [],
     )
 
     // Find missing sessions
-    const missingSessions = allProgramSessions.filter(session => !existingSessionIds.has(session.id))
+    const missingSessions = allProgramSessions.filter(
+      session => !existingSessionIds.has(session.id),
+    )
 
     // Create virtual scheduled sessions for missing ones
     if (missingSessions.length > 0) {
@@ -236,12 +240,12 @@ export class ScheduledProgramService extends AbstractService<ScheduledProgramEnt
       // Add virtual sessions to the existing ones
       scheduledProgram.scheduled_sessions = [
         ...(scheduledProgram.scheduled_sessions || []),
-        ...virtualScheduledSessions
+        ...virtualScheduledSessions,
       ]
 
       // Re-sort by session number
-      scheduledProgram.scheduled_sessions.sort((a, b) =>
-        (a.session?.session_number || 0) - (b.session?.session_number || 0)
+      scheduledProgram.scheduled_sessions.sort(
+        (a, b) => (a.session?.session_number || 0) - (b.session?.session_number || 0),
       )
     }
   }
@@ -289,11 +293,7 @@ export class ScheduledProgramService extends AbstractService<ScheduledProgramEnt
   async findAllSummary(
     filter: ScheduledProgramFilterDto,
     pagination: Pagination,
-  ): Promise<{
-    totalCount: number
-    pages: number
-    items: ScheduledProgramSummaryDto[]
-  }> {
+  ): Promise<ScheduledProgramPaginatedResponseDto> {
     const whereClause = filter.toWhereClause()
     const relations = ['program', 'instructors', 'scheduled_sessions']
 

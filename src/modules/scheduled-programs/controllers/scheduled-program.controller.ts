@@ -20,8 +20,8 @@ import {
   CreateScheduledProgramDto,
   ScheduledProgramDetailDto,
   ScheduledProgramFilterDto,
+  ScheduledProgramPaginatedResponseDto,
   ScheduledProgramResponseDto,
-  ScheduledProgramSummaryDto,
   UpdateScheduledProgramDto,
 } from '../dtos'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
@@ -44,17 +44,7 @@ export class ScheduledProgramController {
   @ApiResponse({
     status: 200,
     description: 'Successfully retrieved paginated scheduled programs',
-    schema: {
-      type: 'object',
-      properties: {
-        totalCount: { type: 'number', example: 10 },
-        pages: { type: 'number', example: 2 },
-        items: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/ScheduledProgramSummaryDto' },
-        },
-      },
-    },
+    type: ScheduledProgramPaginatedResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -64,7 +54,7 @@ export class ScheduledProgramController {
   async findAllScheduledPrograms(
     @Paginate() pagination: Pagination,
     @Query() filter: ScheduledProgramFilterDto,
-  ): Promise<{ totalCount: number; pages: number; items: ScheduledProgramSummaryDto[] }> {
+  ): Promise<ScheduledProgramPaginatedResponseDto> {
     return await this.scheduledProgramService.findAllSummary(filter, pagination)
   }
 
