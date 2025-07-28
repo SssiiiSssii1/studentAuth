@@ -20,7 +20,7 @@ import {
   CreateProgramDto,
   ProgramDetailDto,
   ProgramFilterDto,
-  ProgramSummaryDto,
+  ProgramPaginatedResponseDto,
   UpdateProgramDetailsDto,
   UpdateProgramDto,
 } from '../dtos'
@@ -45,17 +45,7 @@ export class ProgramController {
   @ApiResponse({
     status: 200,
     description: 'Successfully retrieved paginated programs',
-    schema: {
-      type: 'object',
-      properties: {
-        totalCount: { type: 'number', example: 25 },
-        pages: { type: 'number', example: 3 },
-        items: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/ProgramSummaryDto' },
-        },
-      },
-    },
+    type: ProgramPaginatedResponseDto,
   })
   @ApiResponse({
     status: 401,
@@ -65,7 +55,7 @@ export class ProgramController {
   async findAllPrograms(
     @Paginate() pagination: Pagination,
     @Query() filter: ProgramFilterDto,
-  ): Promise<{ totalCount: number; pages: number; items: ProgramSummaryDto[] }> {
+  ): Promise<ProgramPaginatedResponseDto> {
     return this.programService.findFilteredPrograms(filter, pagination)
   }
 

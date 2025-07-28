@@ -25,6 +25,7 @@ import {
   CreateProgramDto,
   ProgramDetailDto,
   ProgramFilterDto,
+  ProgramPaginatedResponseDto,
   ProgramSummaryDto,
   SessionSummaryDto,
   UpdateProgramDetailsDto,
@@ -304,7 +305,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
   async findFilteredPrograms(
     filter: ProgramFilterDto,
     pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: ProgramSummaryDto[] }> {
+  ): Promise<ProgramPaginatedResponseDto> {
     const whereClause = filter.toWhereClause()
     const relations: string[] = ['sessions'] // Add sessions relation to avoid N+1
 
@@ -521,6 +522,12 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     courseCardPhoto?: any
     courseDetailsGif?: any
   }> {
+    // Check if program exists first
+    const program = await this.findOneBy({ id: programId })
+    if (!program) {
+      throw new NotFoundException(`Program with ID "${programId}" not found`)
+    }
+
     const [courseCardPhoto, courseDetailsGif] = await Promise.all([
       this.getCourseCardPhotoInfo(programId),
       this.getCourseDetailsGifInfo(programId),
