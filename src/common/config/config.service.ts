@@ -6,7 +6,7 @@ export class CustomConfigService {
   constructor(private configService: ConfigService) { }
 
   isDev(): boolean {
-    return this.getNodeEnv() === 'development'
+    return this.getAppEnv() !== 'PROD'
   }
 
   get<T>(key: string, def?: T): T {
@@ -235,5 +235,12 @@ export class CustomConfigService {
   // Cookies Configuration
   getCookiesDomain(): string | undefined {
     return this.configService.get<string>('COOKIES_DOMAIN');
+  }
+
+  // Cookies Configuration
+  getAllowedOrigins(): string[] | undefined {
+    const origins = this.configService.get<string>('ALLOWED_ORIGINS');
+    if (!origins) return undefined;
+    return origins.split(',');
   }
 }

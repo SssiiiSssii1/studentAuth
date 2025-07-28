@@ -144,7 +144,7 @@ export class AuthService {
             },
         )
 
-        // Generate reset URL with OTP in query string  
+        // Generate reset URL with OTP in query string
         const baseUrl = origin || 'http://localhost:3000'
         const resetUrl = `${baseUrl}/auth/reset-password?otp=${otp}`
 
@@ -195,6 +195,7 @@ export class AuthService {
             secure: true,
             sameSite: 'none' as const,
             domain: this.configService.getCookiesDomain(),
+            path: '/',
         }
 
         res.setCookie('accessToken', accessToken, {
