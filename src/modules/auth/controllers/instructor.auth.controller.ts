@@ -37,9 +37,8 @@ export class InstructorAuthController {
     ) { }
 
     @Post('create')
-   // @Roles(Role.ADMIN)
-  //  @ApiBearerAuth()
-   @Public()
+    @Roles(Role.ADMIN)
+    @ApiBearerAuth()
     @ApiOperation({ summary: 'Create a new instructor (Admin)' })
     @ApiResponse({
         status: 201,
