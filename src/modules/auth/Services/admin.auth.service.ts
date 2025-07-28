@@ -191,36 +191,43 @@ export class AuthService {
 
     private setTokenCookies(res: AbstractResponse, accessToken: string, refreshToken: string): void {
         const isProduction = this.configService.get('NODE_ENV') === 'production'
+        const isDevelopment = this.configService.get('APP_ENV') === 'DEV'
+
+        // In development, use 'lax' for cross-origin support
+        // In production, use 'none' for cross-origin or 'strict' for same-origin
+        const sameSitePolicy = isDevelopment ? 'lax' : (isProduction ? 'none' : 'lax')
+
+        const cookieOptions = {
+            httpOnly: true,
+            secure: isProduction, // Only secure in production (HTTPS)
+            sameSite: sameSitePolicy as 'strict' | 'lax' | 'none',
+        }
 
         res.setCookie('accessToken', accessToken, {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: 'strict',
+            ...cookieOptions,
             maxAge: 15 * 60 * 1000, // 15 minutes
         })
 
         res.setCookie('refreshToken', refreshToken, {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: 'strict',
+            ...cookieOptions,
             maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
         })
     }
 
     private clearTokenCookies(res: AbstractResponse): void {
         const isProduction = this.configService.get('NODE_ENV') === 'production'
+        const isDevelopment = this.configService.get('APP_ENV') === 'DEV'
 
-        res.clearCookie('accessToken', {
+        const sameSitePolicy = isDevelopment ? 'lax' : (isProduction ? 'none' : 'lax')
+
+        const cookieOptions = {
             httpOnly: true,
             secure: isProduction,
-            sameSite: 'strict',
-        })
+            sameSite: sameSitePolicy as 'strict' | 'lax' | 'none',
+        }
 
-        res.clearCookie('refreshToken', {
-            httpOnly: true,
-            secure: isProduction,
-            sameSite: 'strict',
-        })
+        res.clearCookie('accessToken', cookieOptions)
+        res.clearCookie('refreshToken', cookieOptions)
     }
 
     generateUserToken(user: AdminEntity): string {

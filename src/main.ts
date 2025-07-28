@@ -67,9 +67,13 @@ async function bootstrap() {
   // fastifyInstance.register(contentParser)
 
   // Enable CORS
+  const isProduction = configService.get('NODE_ENV') === 'production'
+
   app.enableCors({
     credentials: true,
-    origin: true,
+    origin: isProduction
+      ? ['https://your-krakenz-frontend-domain.com',] // << TODO placeholder don't forget ya 3mna
+      : true, // Allow all origins in development
   })
 
   // Setup Swagger documentation (only in dev mode)
