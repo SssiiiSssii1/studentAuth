@@ -193,7 +193,8 @@ export class AuthService {
         const cookieOptions = {
             httpOnly: true,
             secure: true,
-            sameSite: 'none',
+            sameSite: 'none' as const,
+            domain: this.configService.getCookiesDomain(),
         }
 
         res.setCookie('accessToken', accessToken, {
@@ -208,11 +209,11 @@ export class AuthService {
     }
 
     private clearTokenCookies(res: AbstractResponse): void {
-
         const cookieOptions = {
             httpOnly: true,
             secure: true,
             sameSite: 'none',
+            domain: this.configService.getCookiesDomain(),
         }
 
         res.clearCookie('accessToken', cookieOptions)

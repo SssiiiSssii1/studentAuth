@@ -232,5 +232,8 @@ export class CustomConfigService {
     return from;
   }
 
-
+  // Cookies Configuration
+  getCookiesDomain(): string | undefined {
+    return this.configService.get<string>('COOKIES_DOMAIN');
+  }
 }
