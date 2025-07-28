@@ -6,6 +6,7 @@ import { TokenType, UserType } from '@common/types/token.type'
 import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
 import { RefreshTokenRepo } from '../repositories/refreshToken.repo'
 import { AdminEntity } from '@modules/admin/entities/admin.entity'
+import { InstructorEntity } from '@src/modules/instructors/entities/instructor.entity'
 
 @Injectable()
 export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
@@ -16,12 +17,16 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
         super(refreshTokenRepo)
     }
 
-    async createRefreshToken(admin: AdminEntity): Promise<RefreshTokenEntity> {
+    async createRefreshToken(user: AdminEntity | InstructorEntity): Promise<RefreshTokenEntity> {
         const token = crypto.randomBytes(64).toString('hex')
         const expires = new Date()
         expires.setDate(expires.getDate() + 7) // 7 days
 
-        return await this.refreshTokenRepo.createRefreshToken(token, expires, admin)
+        if (user.role=='admin') { // This is AdminEntity
+            return await this.refreshTokenRepo.createRefreshToken(token, expires, user as AdminEntity)
+        } else { // This is InstructorEntity
+            return await this.refreshTokenRepo.createInstructorRefreshToken(token, expires, user as InstructorEntity)
+        }
     }
 
     async refreshAccessToken(refreshToken: string): Promise<{
@@ -42,9 +47,12 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
         await this.refreshTokenRepo.revokeToken(refreshToken)
 
         // Create new tokens
-        const payload = this.jwtService.generateTokenPayload(storedToken.admin, TokenType.ACCESS, UserType.ADMIN)
+        const user = storedToken.admin || storedToken.instructor
+        const userType = storedToken.admin ? UserType.ADMIN : UserType.INSTRUCTOR
+
+        const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, userType)
         const newAccessToken = this.jwtService.generateToken(payload, TokenType.ACCESS)
-        const newRefreshToken = await this.createRefreshToken(storedToken.admin)
+        const newRefreshToken = await this.createRefreshToken(user)
 
         return {
             accessToken: newAccessToken,

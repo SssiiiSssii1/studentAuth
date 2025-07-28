@@ -12,6 +12,11 @@ import { AccessTokenGuard } from '@common/guards/access-token.guard';
 import { RolesGuard } from '@common/guards/roles.guard';
 import { RefreshTokenGuard } from '@common/guards/refresh-token.guard';
 import { JwtStrategy } from '@common/strategies/jwt.strategy';
+import { InstructorAuthController } from './controllers/instructor.auth.controller';
+import { InstructorAuthService } from './Services/instructor.auth.service';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { InstructorEntity } from '../instructors/entities/instructor.entity';
+import { InstructorRepository } from '../instructors/repositories/instructor.repository';
 
 @Module({
     imports: [
@@ -19,8 +24,9 @@ import { JwtStrategy } from '@common/strategies/jwt.strategy';
         RefreshTokenModule,
         AdminModule,
         JwtModule.register({}),
+        TypeOrmModule.forFeature([InstructorEntity]),
     ],
-    controllers: [AuthController],
+    controllers: [AuthController, InstructorAuthController],
     providers: [
         AuthService,
         HashService,
@@ -30,6 +36,8 @@ import { JwtStrategy } from '@common/strategies/jwt.strategy';
         RolesGuard,
         RefreshTokenGuard,
         JwtStrategy,
+        InstructorAuthService,
+        InstructorRepository,
     ],
     exports: [
         AuthService,
