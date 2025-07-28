@@ -190,17 +190,10 @@ export class AuthService {
     }
 
     private setTokenCookies(res: AbstractResponse, accessToken: string, refreshToken: string): void {
-        const isProduction = this.configService.get('NODE_ENV') === 'production'
-        const isDevelopment = this.configService.get('APP_ENV') === 'DEV'
-
-        // In development, use 'lax' for cross-origin support
-        // In production, use 'none' for cross-origin or 'strict' for same-origin
-        const sameSitePolicy = isDevelopment ? 'lax' : (isProduction ? 'none' : 'lax')
-
         const cookieOptions = {
             httpOnly: true,
-            secure: isProduction, // Only secure in production (HTTPS)
-            sameSite: sameSitePolicy as 'strict' | 'lax' | 'none',
+            secure: true,
+            sameSite: 'none',
         }
 
         res.setCookie('accessToken', accessToken, {
@@ -215,15 +208,11 @@ export class AuthService {
     }
 
     private clearTokenCookies(res: AbstractResponse): void {
-        const isProduction = this.configService.get('NODE_ENV') === 'production'
-        const isDevelopment = this.configService.get('APP_ENV') === 'DEV'
-
-        const sameSitePolicy = isDevelopment ? 'lax' : (isProduction ? 'none' : 'lax')
 
         const cookieOptions = {
             httpOnly: true,
-            secure: isProduction,
-            sameSite: sameSitePolicy as 'strict' | 'lax' | 'none',
+            secure: true,
+            sameSite: 'none',
         }
 
         res.clearCookie('accessToken', cookieOptions)
