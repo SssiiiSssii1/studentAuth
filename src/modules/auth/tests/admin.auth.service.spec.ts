@@ -78,6 +78,7 @@ describe('AuthService', () => {
 
     mockConfigService = {
       get: jest.fn(),
+      getCookiesDomain: jest.fn().mockReturnValue('test-domain.com'),
     }
 
     mockResponse = {
