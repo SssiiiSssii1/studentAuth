@@ -26,6 +26,7 @@ export interface LoginResponse {
         email: string
         fullName: string
         role: string
+        accessToken: string
     }
 }
 
@@ -59,6 +60,7 @@ export class AuthService {
                 email: target.email,
                 fullName: target.fullName,
                 role: target.role,
+                accessToken: accessToken,
             },
         }
     }
@@ -79,6 +81,7 @@ export class AuthService {
                     email: user.email,
                     fullName: user.fullName,
                     role: user.role,
+                    accessToken: tokens.accessToken,
                 },
             }
         } catch (error) {
