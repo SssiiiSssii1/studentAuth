@@ -1,31 +1,22 @@
-import { Module } from '@nestjs/common';
-import { AuthController } from './controllers/admin.auth.controller';
-import { AuthService } from './Services/admin.auth.service';
-import { AdminModule } from '../admin/admin.module';
-import { RefreshTokenModule } from '../refresh-token/refreshToken.module';
-import { ConfigModule } from '@nestjs/config';
-import { JwtModule } from '@nestjs/jwt';
-import { HashService } from '@common/services/hashing.service';
-import { EmailService } from '@common/services/email.service';
-import { JwtService } from '@common/services/jwt.service';
-import { AccessTokenGuard } from '@common/guards/access-token.guard';
-import { RolesGuard } from '@common/guards/roles.guard';
-import { RefreshTokenGuard } from '@common/guards/refresh-token.guard';
-import { JwtStrategy } from '@common/strategies/jwt.strategy';
-import { InstructorAuthController } from './controllers/instructor.auth.controller';
-import { InstructorAuthService } from './Services/instructor.auth.service';
-import { TypeOrmModule } from '@nestjs/typeorm';
-import { InstructorEntity } from '../instructors/entities/instructor.entity';
-import { InstructorRepository } from '../instructors/repositories/instructor.repository';
+import { AccessTokenGuard } from '@common/guards/access-token.guard'
+import { RefreshTokenGuard } from '@common/guards/refresh-token.guard'
+import { RolesGuard } from '@common/guards/roles.guard'
+import { EmailService } from '@common/services/email.service'
+import { HashService } from '@common/services/hashing.service'
+import { JwtService } from '@common/services/jwt.service'
+import { JwtStrategy } from '@common/strategies/jwt.strategy'
+import { Module } from '@nestjs/common'
+import { JwtModule } from '@nestjs/jwt'
+import { AdminModule } from '../admin/admin.module'
+import { InstructorRepository } from '../instructors/repositories/instructor.repository'
+import { RefreshTokenModule } from '../refresh-token/refreshToken.module'
+import { AuthController } from './controllers/admin.auth.controller'
+import { InstructorAuthController } from './controllers/instructor.auth.controller'
+import { AuthService } from './Services/admin.auth.service'
+import { InstructorAuthService } from './Services/instructor.auth.service'
 
 @Module({
-    imports: [
-        ConfigModule,
-        RefreshTokenModule,
-        AdminModule,
-        JwtModule.register({}),
-        TypeOrmModule.forFeature([InstructorEntity]),
-    ],
+    imports: [RefreshTokenModule, AdminModule, JwtModule.register({})],
     controllers: [AuthController, InstructorAuthController],
     providers: [
         AuthService,
@@ -39,12 +30,6 @@ import { InstructorRepository } from '../instructors/repositories/instructor.rep
         InstructorAuthService,
         InstructorRepository,
     ],
-    exports: [
-        AuthService,
-        AccessTokenGuard,
-        RolesGuard,
-        RefreshTokenGuard,
-        JwtStrategy,
-    ],
+    exports: [AuthService],
 })
 export class AuthModule { }
