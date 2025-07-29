@@ -1,40 +1,29 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
-import { PassportStrategy } from '@nestjs/passport';
-import { ExtractJwt, Strategy } from 'passport-jwt';
-import { CustomConfigService } from '../config/config.service';
-import { TokenPayload, TokenPayloadDto, UserType } from '../types/token.type';
-import { Request } from 'express';
+import { Injectable } from '@nestjs/common'
+import { PassportStrategy } from '@nestjs/passport'
+import { Request } from 'express'
+import { ExtractJwt, Strategy } from 'passport-jwt'
+import { CustomConfigService } from '../config/config.service'
+import { TokenPayload } from '../types/token.type'
 
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
-  constructor(private readonly configService: CustomConfigService) {
+  constructor(private customConfigService: CustomConfigService) {
     super({
       jwtFromRequest: ExtractJwt.fromExtractors([
         ExtractJwt.fromAuthHeaderAsBearerToken(),
-        (request: Request) => {
-          const token = request?.cookies?.access_token;
-          if (token) {
-            return token;
-          }
-          return null;
+        (req: Request) => {
+          return req?.cookies?.access_token || null
         },
       ]),
       ignoreExpiration: false,
-      secretOrKey: configService.getJwtSecret(),
-    });
+      secretOrKey: customConfigService.getJwtSecret(),
+    })
   }
 
-  async validate(payload: TokenPayload): Promise<TokenPayloadDto> {
-    if (!payload || !payload.email || !payload.sub || !payload.userType) {
-      throw new UnauthorizedException('Invalid token payload');
-    }
-
+  async validate(payload: TokenPayload) {
     return {
-      sub: payload.sub,
-      email: payload.email,
-      name: payload.name || '',
-      userType: payload.userType as UserType,
-      type: payload.type
-    };
+      id: payload.sub,
+      ...payload,
+    }
   }
 }
