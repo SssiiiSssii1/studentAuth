@@ -26,7 +26,7 @@ export class DiscordNotificationService {
   private readonly webhookUrl: string
 
   constructor(private readonly configService: CustomConfigService) {
-    this.webhookUrl = this.configService.get('DISCORD_WEBHOOK')
+    this.webhookUrl = this.configService.getDiscordWebhookUrl()
     if (!this.webhookUrl) {
       throw new Error('DISCORD_WEBHOOK_URL environment variable is required')
     }

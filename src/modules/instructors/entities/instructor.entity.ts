@@ -1,6 +1,8 @@
 import { ApiProperty } from '@nestjs/swagger'
-import { Column, Entity } from 'typeorm'
+import { Column, Entity, OneToMany } from 'typeorm'
 import { AbstractEntity } from '../../../common/abstract/abstract-entity'
+import { AssignmentEntity } from '@src/modules/Assignmnets/Entites/assignment.enitiy'
+import { GradesEntity } from '@src/modules/Grades/Entities/grades.entity'
 
 @Entity('instructors')
 export class InstructorEntity extends AbstractEntity {
@@ -27,4 +29,10 @@ export class InstructorEntity extends AbstractEntity {
   })
   @Column({ type: 'text', nullable: true })
   bio: string
+
+  @OneToMany(() => AssignmentEntity, Assignment => Assignment.createdBy)
+  assignments: AssignmentEntity[];
+
+  @OneToMany(() => GradesEntity, grade => grade.gradedBy)
+  grades: GradesEntity[];
 }

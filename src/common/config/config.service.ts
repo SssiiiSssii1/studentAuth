@@ -233,5 +233,14 @@ export class CustomConfigService {
     return from;
   }
 
+  // Discord Configuration
+  getDiscordWebhookUrl(): string {
+    const webhookUrl = this.configService.get<string>('DISCORD_WEBHOOK_URL');
+    if (!webhookUrl) {
+      throw new Error('DISCORD_WEBHOOK_URL environment variable is required');
+    }
+    return webhookUrl;
+  }
+
 
 }
