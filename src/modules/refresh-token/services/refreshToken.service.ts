@@ -33,7 +33,7 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
 
         console.log(storedToken)
         if (!storedToken || storedToken.is_revoked) {
-            throw new UnauthorizedException('Invalid refresh token 1')
+            throw new UnauthorizedException('Invalid refresh token')
         }
 
         if (storedToken.expires_at < new Date()) {
