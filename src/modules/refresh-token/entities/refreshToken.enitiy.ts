@@ -1,12 +1,17 @@
 import { Column, Entity, ManyToOne } from "typeorm";
-import { AdminEntity } from "@modules/admin/entities/admin.entity";
 import { AbstractEntity } from "@common/abstract/abstract-entity";
-import { InstructorEntity } from "@src/modules/instructors/entities/instructor.entity";
+import { ManagementEntity } from "@src/modules/management/entities/management.entity";
 
 @Entity('refresh_token')
 export class RefreshTokenEntity extends AbstractEntity {
     @Column()
     token: string;
+
+    @Column()
+    user_id: string;
+
+    @Column()
+    user_type: string;
 
     @Column({ type: 'timestamptz' })
     expires_at: Date;
@@ -14,15 +19,8 @@ export class RefreshTokenEntity extends AbstractEntity {
     @Column({ default: false })
     is_revoked: boolean;
 
-    @ManyToOne(() => AdminEntity, (admin: AdminEntity) => admin.refreshTokens, {
-        onDelete: 'CASCADE',
-        nullable: true
+    @ManyToOne(() => ManagementEntity, (manager: ManagementEntity) => manager.refreshTokens, {
+        onDelete: 'CASCADE'
     })
-    admin: AdminEntity;
-
-    @ManyToOne(() => InstructorEntity, (instructor: InstructorEntity) => instructor.refreshTokens, {
-        onDelete: 'CASCADE',
-        nullable: true
-    })
-    instructor: InstructorEntity;
+    manager: ManagementEntity;
 }

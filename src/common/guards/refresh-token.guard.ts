@@ -6,7 +6,7 @@ export class RefreshTokenGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<any>();
 
     // Try to get refresh token from cookie first, then from body
-    const refreshToken = request.cookies?.refresh_token || request.headers?.refreshToken;
+    const refreshToken = request.cookies?.refreshToken || request.headers?.refreshToken;
 
     if (!refreshToken) {
       throw new UnauthorizedException('Refresh token is missing');

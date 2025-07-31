@@ -12,18 +12,20 @@ export class JwtStrategy extends PassportStrategy(Strategy, 'jwt') {
       jwtFromRequest: ExtractJwt.fromExtractors([
         ExtractJwt.fromAuthHeaderAsBearerToken(),
         (req: Request) => {
-          return req?.cookies?.access_token || null
+          const token = req?.cookies?.accessToken;
+      
+          return token || null;
         },
       ]),
       ignoreExpiration: false,
       secretOrKey: customConfigService.getJwtSecret(),
+      passReqToCallback: true,
     })
   }
 
-  async validate(payload: TokenPayload) {
+  async validate(request: Request, payload: TokenPayload) {
     return {
-      id: payload.sub,
-      ...payload,
+      ...payload
     }
   }
 }

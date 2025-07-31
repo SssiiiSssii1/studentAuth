@@ -96,6 +96,6 @@ export class InstructorEntity extends AbstractEntity {
   @Column()
   password: string;
 
-  @OneToMany(() => RefreshTokenEntity, (token) => token.instructor)
-  refreshTokens: RefreshTokenEntity[];
+  // @OneToMany(() => RefreshTokenEntity, (token) => token.instructor)
+  // refreshTokens: RefreshTokenEntity[];
 }

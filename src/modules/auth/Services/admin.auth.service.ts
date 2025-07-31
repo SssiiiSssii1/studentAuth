@@ -4,7 +4,6 @@ import { EmailService } from '@common/services/email.service'
 import { HashService } from '@common/services/hashing.service'
 import { JwtService } from '@common/services/jwt.service'
 import { TokenType, UserType } from '@common/types/token.type'
-import { AdminEntity } from '@modules/admin/entities/admin.entity'
 import { AdminService } from '@modules/admin/services/admin.service'
 import { RefreshTokenService } from '@modules/refresh-token/services/refreshToken.service'
 import {
@@ -19,9 +18,13 @@ import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
 import { LoginDTO } from '../dtos/login.DTO'
 import { RequestPasswordResetOtpDto, ResetPasswordDto } from '../dtos/reset-password-otp.dto'
+import { ManagementService } from '@src/modules/management/services/management.service'
+import { Role } from '@src/common'
+import { ManagementEntity } from '@src/modules/management/entities/management.entity'
 
 export interface LoginResponse {
     user: {
+        accessToken: string
         id: string
         email: string
         fullName: string
@@ -38,10 +41,20 @@ export class AuthService {
         private readonly hashService: HashService,
         private readonly emailService: EmailService,
         private readonly configService: CustomConfigService,
+        private readonly managementService: ManagementService,
     ) { }
 
     async login(loginDto: LoginDTO, res: AbstractResponse): Promise<LoginResponse> {
-        const target = await this.adminService.findOneBy({ email: loginDto.email })
+        const target = await this.managementService.findByEmail(loginDto.email )
+
+        if (!target) {
+            throw new UnauthorizedException('Invalid credentials')
+        }
+
+        if (!target.isActive) {
+            throw new UnauthorizedException('Account is not active')
+        }
+
         const isMatch = await this.hashService.compare(loginDto.password, target.password)
 
         if (!isMatch) {
@@ -49,15 +62,16 @@ export class AuthService {
         }
 
         const accessToken = this.generateUserToken(target)
-        const refreshToken = this.generateUserRefreshToken(target)
+        const refreshTokenEntity = await this.refreshTokenS.createRefreshToken(target)
 
-        this.setTokenCookies(res, accessToken, refreshToken)
+        this.setTokenCookies(res, accessToken, refreshTokenEntity.token)
 
         return {
             user: {
+                accessToken: accessToken,
                 id: target.id,
                 email: target.email,
-                fullName: target.fullName,
+                fullName: target.name,
                 role: target.role,
             },
         }
@@ -69,15 +83,16 @@ export class AuthService {
 
             // Get user info from the new access token
             const payload = this.jwtService.decode(tokens.accessToken) as any
-            const user = await this.adminService.findOneBy({ id: payload.sub })
+            const user = await this.managementService.findOneBy({ id: payload.sub })
 
             this.setTokenCookies(res, tokens.accessToken, tokens.refreshToken)
 
             return {
                 user: {
+                    accessToken: tokens.accessToken,
                     id: user.id,
                     email: user.email,
-                    fullName: user.fullName,
+                    fullName: user.name,
                     role: user.role,
                 },
             }
@@ -90,23 +105,23 @@ export class AuthService {
         this.clearTokenCookies(res)
     }
 
-    async getCurrentUser(id: string): Promise<AdminEntity> {
-        const user = await this.adminService.findOneBy({ id })
+    async getCurrentUser(id: string): Promise<ManagementEntity> {
+        const user = await this.managementService.findOneBy({ id })
         if (!user) throw new NotFoundException('User not found')
         return user
     }
 
     async changePassword(email: string, data: ChangePassword) {
-        const admin = await this.adminService.findOneBy({ email })
+        const user = await this.managementService.findOneBy({ email })
 
-        const isMatch = await this.hashService.compare(data.oldPass, admin.password)
+        const isMatch = await this.hashService.compare(data.oldPass, user.password)
         if (!isMatch) throw new UnauthorizedException({ message: 'Wrong old password' })
         if (data.confirmNewPass !== data.newPass)
             throw new BadRequestException({ message: 'New password and confirmation do not match' })
 
         const hashed = await this.hashService.hash(data.newPass)
 
-        return await this.adminService.updateBy({ email }, { password: hashed })
+        return await this.managementService.updateBy({ email }, { password: hashed })
     }
 
     async changeEmail(currentEmail: string, data: ChangeEmailDTO): Promise<{ message: string }> {
@@ -119,10 +134,10 @@ export class AuthService {
             return { message: 'Email updated successfully' }
         }
 
-        const isExist = await this.adminService.findOneWithoutThrowingError({ email: data.newEmail })
+        const isExist = await this.managementService.findByEmail(data.newEmail)
         if (isExist) throw new ConflictException('Email already exists')
 
-        await this.adminService.updateBy({ email: currentEmail }, { email: data.newEmail })
+        await this.managementService.updateBy({ email: currentEmail }, { email: data.newEmail })
 
         return { message: 'Email updated successfully' }
     }
@@ -131,12 +146,12 @@ export class AuthService {
         data: RequestPasswordResetOtpDto,
         origin?: string,
     ): Promise<{ message: string }> {
-        const admin = await this.adminService.findOneBy({ email: data.email })
+        const user = await this.managementService.findOneBy({ email: data.email })
         const randomNum = parseInt(randomBytes(4).toString('hex'), 16)
         const otp = (100000 + (randomNum % 900000)).toString()
         const expires = new Date(Date.now() + 10 * 60 * 1000)
 
-        await this.adminService.updateBy(
+        await this.managementService.updateBy(
             { email: data.email },
             {
                 reset_pass_token: otp,
@@ -148,7 +163,7 @@ export class AuthService {
         const baseUrl = origin || 'http://localhost:3000'
         const resetUrl = `${baseUrl}/auth/reset-password?otp=${otp}`
 
-        await this.emailService.sendPasswordResetOtp(admin.email, admin.fullName, otp, resetUrl)
+        await this.emailService.sendPasswordResetOtp(user.email, user.name, otp, resetUrl)
 
         return { message: 'OTP sent to your email' }
     }
@@ -158,7 +173,7 @@ export class AuthService {
             throw new BadRequestException({ message: 'New password and confirmation do not match' })
         }
 
-        const admin = await this.adminService.findOneBy({ reset_pass_token: otp })
+        const admin = await this.managementService.findOneBy({ reset_pass_token: otp })
 
         if (!admin.reset_pass_expires || admin.reset_pass_expires < new Date()) {
             throw new UnauthorizedException({ message: 'Invalid or expired OTP' })
@@ -166,7 +181,7 @@ export class AuthService {
 
         const hashed = await this.hashService.hash(data.newPassword)
 
-        await this.adminService.updateBy(
+        await this.managementService.updateBy(
             { id: admin.id },
             {
                 password: hashed,
@@ -181,9 +196,9 @@ export class AuthService {
 
 
     async validatePassword(email: string, guess: string): Promise<{ message: string }> {
-        const admin = await this.adminService.findOneBy({ email })
+        const user = await this.managementService.findOneBy({ email })
 
-        const isMatch = await this.hashService.compare(guess, admin.password)
+        const isMatch = await this.hashService.compare(guess, user.password)
         if (!isMatch) throw new UnauthorizedException({ message: 'Invalid password' })
 
         return { message: 'Password is correct' }
@@ -223,13 +238,11 @@ export class AuthService {
         })
     }
 
-    generateUserToken(user: AdminEntity): string {
-        const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, UserType.ADMIN)
+    generateUserToken(user: ManagementEntity): string {
+        const usertype = user.role === Role.ADMIN ? UserType.ADMIN : UserType.INSTRUCTOR;
+        const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, usertype)
         return this.jwtService.generateToken(payload, TokenType.ACCESS)
     }
 
-    generateUserRefreshToken(user: AdminEntity): string {
-        const payload = this.jwtService.generateTokenPayload(user, TokenType.REFRESH, UserType.ADMIN)
-        return this.jwtService.generateToken(payload, TokenType.REFRESH)
-    }
+   
 }

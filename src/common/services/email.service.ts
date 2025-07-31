@@ -96,4 +96,29 @@ export class EmailService {
       `,
     );
   }
+
+  async sendInstructorInvitation(to: string, invitationUrl: string): Promise<any> {
+    this.sendMail(
+      to,
+      'Invitation to Join as Instructor',
+      `
+      <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <h1 style="color: #333; text-align: center;">Welcome to Our Platform!</h1>
+          <p style="color: #666; font-size: 16px;">You have been invited to join as an instructor.</p>
+          <p style="color: #666; font-size: 16px;">Please click the button below to set up your account:</p>
+          <div style="text-align: center; margin: 30px 0;">
+              <a href="${invitationUrl}"
+                 style="background-color: #4CAF50; color: white; padding: 14px 28px; text-decoration: none; border-radius: 5px; font-weight: bold;">
+                  Accept Invitation
+              </a>
+          </div>
+          <p style="color: #999; font-size: 14px; text-align: center;">This invitation link will expire in 24 hours.</p>
+          <hr style="border: 1px solid #eee; margin: 20px 0;">
+          <p style="color: #999; font-size: 12px; text-align: center;">
+              If you did not expect this invitation, please ignore this email.
+          </p>
+      </div>
+      `
+  );
+  }
 }

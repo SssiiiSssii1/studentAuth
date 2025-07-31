@@ -14,9 +14,11 @@ import { AuthController } from './controllers/admin.auth.controller'
 import { InstructorAuthController } from './controllers/instructor.auth.controller'
 import { AuthService } from './Services/admin.auth.service'
 import { InstructorAuthService } from './Services/instructor.auth.service'
+import { ManagementModule } from '../management/management.module'
 
 @Module({
-    imports: [RefreshTokenModule, AdminModule, JwtModule.register({})],
+    imports: [ManagementModule , 
+        RefreshTokenModule, AdminModule, JwtModule.register({})],
     controllers: [AuthController, InstructorAuthController],
     providers: [
         AuthService,

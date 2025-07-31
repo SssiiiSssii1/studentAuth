@@ -4,7 +4,6 @@ import { GlobalExceptionFilter } from '@common/filters'
 import { CustomCacheInterceptor } from '@common/interceptors'
 import { DiscordNotificationService, RedisModule } from '@common/services'
 import { DatabaseModule } from '@database/db.module'
-import { AdminModule } from '@modules/admin/admin.module'
 import { AuthModule } from '@modules/auth/auth.module'
 import { EnumsModule } from '@modules/enums/enums.module'
 import { ProgramManagementModule } from '@modules/program-management/program-management.module'
@@ -12,6 +11,8 @@ import { RefreshTokenModule } from '@modules/refresh-token/refreshToken.module'
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { AccessTokenGuard } from './common'
+import { ManagementModule } from '@modules/management/management.module'
+import { InstructorsModule } from './modules/instructors/instructors.module'
 
 @Module({
   imports: [
@@ -21,9 +22,10 @@ import { AccessTokenGuard } from './common'
     RedisModule,
     ProgramManagementModule,
     EnumsModule,
-    AdminModule,
+    ManagementModule,
     AuthModule,
     RefreshTokenModule,
+    InstructorsModule
   ],
   providers: [
     CustomConfigService,

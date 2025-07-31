@@ -5,8 +5,8 @@ import { JwtService } from '@common/services/jwt.service'
 import { TokenType, UserType } from '@common/types/token.type'
 import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
 import { RefreshTokenRepo } from '../repositories/refreshToken.repo'
-import { AdminEntity } from '@modules/admin/entities/admin.entity'
-import { InstructorEntity } from '@src/modules/instructors/entities/instructor.entity'
+import { ManagementEntity } from '@modules/management/entities/management.entity'
+import { Role } from '@common/enums/role.enum'
 
 @Injectable()
 export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
@@ -17,16 +17,12 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
         super(refreshTokenRepo)
     }
 
-    async createRefreshToken(user: AdminEntity | InstructorEntity): Promise<RefreshTokenEntity> {
+    async createRefreshToken(user: ManagementEntity): Promise<RefreshTokenEntity> {
         const token = crypto.randomBytes(64).toString('hex')
         const expires = new Date()
         expires.setDate(expires.getDate() + 7) // 7 days
 
-        if (user.role=='admin') { // This is AdminEntity
-            return await this.refreshTokenRepo.createRefreshToken(token, expires, user as AdminEntity)
-        } else { // This is InstructorEntity
-            return await this.refreshTokenRepo.createInstructorRefreshToken(token, expires, user as InstructorEntity)
-        }
+        return await this.refreshTokenRepo.createRefreshToken(token, expires, user)
     }
 
     async refreshAccessToken(refreshToken: string): Promise<{
@@ -35,8 +31,9 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
     }> {
         const storedToken = await this.refreshTokenRepo.findByToken(refreshToken)
 
+        console.log(storedToken)
         if (!storedToken || storedToken.is_revoked) {
-            throw new UnauthorizedException('Invalid refresh token')
+            throw new UnauthorizedException('Invalid refresh token 1')
         }
 
         if (storedToken.expires_at < new Date()) {
@@ -47,8 +44,8 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
         await this.refreshTokenRepo.revokeToken(refreshToken)
 
         // Create new tokens
-        const user = storedToken.admin || storedToken.instructor
-        const userType = storedToken.admin ? UserType.ADMIN : UserType.INSTRUCTOR
+        const user = storedToken.manager
+        const userType = user.role === Role.ADMIN ? UserType.ADMIN : UserType.INSTRUCTOR
 
         const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, userType)
         const newAccessToken = this.jwtService.generateToken(payload, TokenType.ACCESS)

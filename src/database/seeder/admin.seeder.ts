@@ -1,15 +1,15 @@
 import { DataSource } from 'typeorm'
 import { CustomConfigService } from '@common/config/config.service'
 import { HashService } from '@common/services/hashing.service'
-import { AdminEntity } from '@modules/admin/entities/admin.entity'
 import { Role } from '@src/common/enums/role.enum'
+import { ManagementEntity } from '@src/modules/management/entities/management.entity'
 
 export const seedAdmin = async (
   dataSource: DataSource,
   hashService: HashService,
   configService: CustomConfigService,
 ) => {
-  const adminRepo = dataSource.getRepository(AdminEntity)
+  const adminRepo = dataSource.getRepository(ManagementEntity)
 
   const adminEmail = configService.getAdminEmail()
   const adminFullName = configService.getAdminFullName()
@@ -26,8 +26,9 @@ export const seedAdmin = async (
   const admin = adminRepo.create({
     email: adminEmail,
     password: hashedPassword,
-    fullName: adminFullName,
+    name: adminFullName,
     role: Role.ADMIN,
+    isActive: true
   })
 
   await adminRepo.save(admin)

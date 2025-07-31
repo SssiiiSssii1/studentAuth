@@ -1,43 +1,38 @@
-import { Injectable, NotFoundException } from '@nestjs/common'
-import { DataSource, MoreThan } from 'typeorm'
-import { AbstractRepository } from '@common/abstract/abstract-repository'
-import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
-import { AdminEntity } from '@modules/admin/entities/admin.entity'
-import { InstructorEntity } from '@src/modules/instructors/entities/instructor.entity'
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { DataSource, MoreThan, Repository } from 'typeorm';
+import { RefreshTokenEntity } from '../entities/refreshToken.enitiy';
+import { AbstractRepository } from '@common/abstract/abstract-repository';
+import { ManagementEntity } from '@modules/management/entities/management.entity';
 
 @Injectable()
 export class RefreshTokenRepo extends AbstractRepository<RefreshTokenEntity> {
-    constructor(dataSource: DataSource) {
-        super(RefreshTokenEntity, dataSource.manager)
+    protected readonly repository: Repository<RefreshTokenEntity>;
+
+    constructor(private readonly dataSource: DataSource) {
+        super(RefreshTokenEntity, dataSource.manager);
+        this.repository = this.dataSource.getRepository(RefreshTokenEntity);
     }
 
-    async createRefreshToken(token: string, expires: Date, admin: AdminEntity): Promise<RefreshTokenEntity> {
-        const refreshToken = this.create({
+    async createRefreshToken(token: string, expires: Date, manager: ManagementEntity): Promise<RefreshTokenEntity> {
+        const refreshToken = this.repository.create({
             token,
             expires_at: expires,
-            admin,
-        })
-        return await this.save(refreshToken)
-    }
-
-    async createInstructorRefreshToken(token: string, expires: Date, instructor: InstructorEntity): Promise<RefreshTokenEntity> {
-        const refreshToken = this.create({
-            token,
-            expires_at: expires,
-            instructor,
-        })
-        return await this.save(refreshToken)
+            manager,
+            user_id: manager.id,
+            user_type: manager.role
+        });
+        return await this.repository.save(refreshToken);
     }
 
     async findByToken(token: string): Promise<RefreshTokenEntity | null> {
-    return await this.findOne({
+        return await this.repository.findOne({
             where: {
                 token,
                 is_revoked: false,
-                expires_at: MoreThan(new Date()),
+                expires_at: MoreThan(new Date())
             },
-            relations: ['admin', 'instructor'],
-        })
+            relations: ['manager']
+        });
     }
 
     async revokeToken(token: string): Promise<void> {

@@ -276,7 +276,7 @@ export class AuthController {
     return {
       id: currentUser.id,
       email: currentUser.email,
-      fullName: currentUser.fullName,
+      fullName: currentUser.name,
       role: currentUser.role,
     }
   }

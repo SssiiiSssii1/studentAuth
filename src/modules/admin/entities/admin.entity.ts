@@ -23,6 +23,6 @@ export class AdminEntity extends AbstractEntity {
     @Column({ type: 'enum', enum: Role })
     role: Role
 
-    @OneToMany(() => RefreshTokenEntity, (token: RefreshTokenEntity) => token.admin)
-    refreshTokens: RefreshTokenEntity[]
+    // @OneToMany(() => RefreshTokenEntity, (token: RefreshTokenEntity) => token.admin)
+    // refreshTokens: RefreshTokenEntity[]
 }
