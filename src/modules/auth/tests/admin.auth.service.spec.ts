@@ -152,6 +152,7 @@ describe('AuthService', () => {
           email: mockAdminEntity.email,
           fullName: mockAdminEntity.fullName,
           role: mockAdminEntity.role,
+          accessToken: mockAccessToken,
         },
       })
     })
@@ -196,6 +197,7 @@ describe('AuthService', () => {
           email: mockAdminEntity.email,
           fullName: mockAdminEntity.fullName,
           role: mockAdminEntity.role,
+          accessToken: newTokens.accessToken,
         },
       })
     })
