@@ -1,28 +1,18 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import {
-  IsOptional,
-  IsString,
-  MaxLength,
-  MinLength,
-} from 'class-validator'
+import { StringField, OptionalStringField } from '@common/smart-docs'
 
 export class CreateProgramDto {
-  @ApiProperty({
+  @StringField({
     example: 'Blender 3D Modeling Fundamentals',
     description: 'Program title',
+    minLength: 3,
     maxLength: 255,
   })
-  @IsString()
-  @MinLength(3)
-  @MaxLength(255)
   title: string
 
-  @ApiPropertyOptional({
+  @OptionalStringField({
     example: 'Learn the fundamentals of 3D modeling using Blender software',
     description: 'Detailed program description',
+    maxLength: 1000,
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
   description?: string
 }

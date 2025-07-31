@@ -13,7 +13,8 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { CreateSessionMaterialDto, UpdateSessionMaterialDto } from '../dtos'
+import { SmartResponse } from '@common/smart-docs'
+import { CreateSessionMaterialDto, SessionMaterialPaginatedResponseDto, SessionMaterialResponseSchema, UpdateSessionMaterialDto } from '../dtos'
 import { SessionMaterialEntity } from '../entities/session-material.entity'
 import { SessionMaterialService } from '../services/session-material.service'
 
@@ -31,27 +32,16 @@ export class SessionMaterialController {
     description: 'Create session material with files for a specific session',
   })
   @ApiBody({ type: CreateSessionMaterialDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Session material created successfully',
-    type: SessionMaterialEntity,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session not found',
+  @SmartResponse({
+    success: SessionMaterialResponseSchema,
+    successStatus: 201,
+    successDescription: 'Session material created successfully',
+    includeCommonErrors: true
   })
   async createSessionMaterial(
     @Body() createDto: CreateSessionMaterialDto,
-  ): Promise<SessionMaterialEntity> {
-    return this.sessionMaterialService.createSessionMaterial(createDto)
+  ): Promise<SessionMaterialResponseSchema> {
+    return this.sessionMaterialService.createSessionMaterial(createDto) as any
   }
 
   @Put('session/:sessionId')
@@ -60,28 +50,16 @@ export class SessionMaterialController {
     description: 'Update existing session material for a specific session',
   })
   @ApiBody({ type: UpdateSessionMaterialDto })
-  @ApiResponse({
-    status: 200,
-    type: SessionMaterialEntity,
-    description: 'The session material has been successfully updated.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session or session material not found',
+  @SmartResponse({
+    success: SessionMaterialResponseSchema,
+    successDescription: 'The session material has been successfully updated.',
+    includeCommonErrors: true
   })
   async updateSessionMaterial(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
     @Body() updateDto: UpdateSessionMaterialDto,
-  ): Promise<SessionMaterialEntity> {
-    return this.sessionMaterialService.updateSessionMaterialBySessionId(sessionId, updateDto)
+  ): Promise<SessionMaterialResponseSchema> {
+    return this.sessionMaterialService.updateSessionMaterialBySessionId(sessionId, updateDto) as any
   }
 
   @Delete('file/:sessionId/:programId/:fileTitle')
@@ -89,31 +67,10 @@ export class SessionMaterialController {
     summary: 'Remove a file from session materials',
     description: 'Remove a specific file from session materials by file title',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'File removed successfully from session materials',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: {
-          type: 'string',
-          example: 'File "dummy-pdf_2.pdf" removed successfully from session materials',
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session, program, or file not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'File removed successfully from session materials',
+    includeCommonErrors: true
   })
   async removeFileFromSession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
@@ -124,7 +81,7 @@ export class SessionMaterialController {
       sessionId,
       programId,
       decodeURIComponent(fileTitle),
-    )
+    ) as any
   }
 
   @Get('session/:sessionId')
@@ -133,26 +90,14 @@ export class SessionMaterialController {
     summary: 'Get session material by session ID',
     description: 'Retrieve session material and associated files for a specific session',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Session material retrieved successfully',
-    type: SessionMaterialEntity,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session material not found',
+  @SmartResponse({
+    success: SessionMaterialResponseSchema,
+    successDescription: 'Session material retrieved successfully',
+    includeCommonErrors: true
   })
   async getSessionMaterialBySession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
-  ): Promise<SessionMaterialEntity | null> {
-    return this.sessionMaterialService.findMaterialBySession(sessionId)
+  ): Promise<SessionMaterialResponseSchema | null> {
+    return this.sessionMaterialService.findMaterialBySession(sessionId) as any
   }
 }

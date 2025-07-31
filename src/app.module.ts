@@ -3,6 +3,7 @@ import { ConfigModule, CustomConfigService } from '@common/config'
 import { GlobalExceptionFilter } from '@common/filters'
 import { CustomCacheInterceptor } from '@common/interceptors'
 import { DiscordNotificationService, RedisModule } from '@common/services'
+import { SmartDocsModule } from '@common/smart-docs'
 import { DatabaseModule } from '@database/db.module'
 import { AdminModule } from '@modules/admin/admin.module'
 import { AuthModule } from '@modules/auth/auth.module'
@@ -19,6 +20,14 @@ import { AccessTokenGuard } from './common'
     DatabaseModule,
     GlobalCacheModule,
     RedisModule,
+    SmartDocsModule.forRoot({
+      enableCircularReferenceResolution: true,
+      enableAutomaticErrorDocumentation: true,
+      enableGlobalSchemaTransforms: true,
+      schemas: {
+        autoRegister: true,
+      },
+    }),
     ProgramManagementModule,
     EnumsModule,
     AdminModule,

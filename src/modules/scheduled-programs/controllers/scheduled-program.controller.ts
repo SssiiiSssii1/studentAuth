@@ -2,6 +2,7 @@ import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
+import { ScheduledProgramResponseSchema, SmartResponse } from '@common/smart-docs'
 import {
   Body,
   Controller,
@@ -14,14 +15,14 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { FindOptionsWhere } from 'typeorm'
 import {
   CreateScheduledProgramDto,
   ScheduledProgramDetailDto,
   ScheduledProgramFilterDto,
   ScheduledProgramPaginatedResponseDto,
-  ScheduledProgramResponseDto,
+  ScheduledProgramResponse,
   UpdateScheduledProgramDto,
 } from '../dtos'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
@@ -41,14 +42,10 @@ export class ScheduledProgramController {
     summary: 'Get all scheduled programs with pagination and filtering (lightweight)',
     description: 'Retrieve a paginated list of scheduled programs with essential information',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully retrieved paginated scheduled programs',
-    type: ScheduledProgramPaginatedResponseDto,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
+  @SmartResponse({
+    success: ScheduledProgramPaginatedResponseDto,
+    successDescription: 'Successfully retrieved paginated scheduled programs',
+    includeCommonErrors: true,
   })
   @SwaggerDocumentationPaginationQuery()
   async findAllScheduledPrograms(
@@ -65,22 +62,11 @@ export class ScheduledProgramController {
     description:
       'Retrieve a specific scheduled program with all sessions (selected and unselected) in flattened format',
   })
-  @ApiResponse({
-    status: 200,
-    type: ScheduledProgramDetailDto,
-    description: 'The found scheduled program with complete information including all sessions',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Scheduled program not found',
+  @SmartResponse({
+    success: ScheduledProgramDetailDto,
+    successDescription:
+      'The found scheduled program with complete information including all sessions',
+    includeCommonErrors: true,
   })
   async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramDetailDto> {
     return await this.scheduledProgramService.findOneDetail(id)
@@ -89,13 +75,12 @@ export class ScheduledProgramController {
   // @Get(':id/full')
   // @CacheTTL(60 * 60 * 1000) // 60 minutes
   // @ApiOperation({ summary: 'Get scheduled program with all original data (for admin)' })
-  // @ApiResponse({
-  //   status: 200,
-  //   type: ScheduledProgramResponseDto,
-  //   description: 'The found scheduled program with all original data',
+  // @SmartResponse({
+  //   success: ScheduledProgramResponse,
+  //   successDescription: 'The found scheduled program with all original data',
+  //   includeCommonErrors: true
   // })
-  // @ApiResponse({ status: 404, description: 'Scheduled program not found' })
-  // async findOneFull(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramResponseDto> {
+  // async findOneFull(@Param('id', ParseUUIDPipe) id: string): Promise<ScheduledProgramResponse> {
   //   const scheduledProgram = await this.scheduledProgramService.findOneBy({ id })
   //   return this.transformToResponseDto(scheduledProgram)
   // }
@@ -103,14 +88,15 @@ export class ScheduledProgramController {
   @Post()
   @ApiOperation({ summary: 'Create a new scheduled program' })
   @ApiBody({ type: CreateScheduledProgramDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Scheduled program created successfully with pricing information',
-    type: ScheduledProgramResponseDto,
+  @SmartResponse({
+    success: ScheduledProgramResponseSchema,
+    successStatus: 201,
+    successDescription: 'Scheduled program created successfully with pricing information',
+    includeCommonErrors: true,
   })
   async createScheduledProgram(
     @Body() createDto: CreateScheduledProgramDto,
-  ): Promise<ScheduledProgramResponseDto> {
+  ): Promise<ScheduledProgramResponse> {
     const scheduledProgram = await this.scheduledProgramService.createScheduledProgram(createDto)
     return this.transformToResponseDto(scheduledProgram)
   }
@@ -121,17 +107,16 @@ export class ScheduledProgramController {
     description:
       'Supports all update scenarios: add/remove sessions, change times, add/remove instructors, etc.',
   })
-  @ApiResponse({
-    status: 200,
-    type: ScheduledProgramResponseDto,
-    description: 'The scheduled program has been successfully updated.',
+  @SmartResponse({
+    success: ScheduledProgramResponseSchema,
+    successDescription: 'The scheduled program has been successfully updated.',
+    includeCommonErrors: true,
   })
-  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
   @ApiBody({ type: UpdateScheduledProgramDto })
   async updateScheduledProgram(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateScheduledProgramDto,
-  ): Promise<ScheduledProgramResponseDto> {
+  ): Promise<ScheduledProgramResponse> {
     const scheduledProgram = await this.scheduledProgramService.updateScheduledProgram(
       id,
       updateDto,
@@ -141,11 +126,11 @@ export class ScheduledProgramController {
 
   @Delete(':id')
   @ApiOperation({ summary: 'Delete scheduled program' })
-  @ApiResponse({
-    status: 200,
-    description: 'The scheduled program has been successfully deleted.',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'The scheduled program has been successfully deleted.',
+    includeCommonErrors: true,
   })
-  @ApiResponse({ status: 404, description: 'Scheduled program not found' })
   async remove(@Param('id', ParseUUIDPipe) id: string) {
     const conditions: FindOptionsWhere<ScheduledProgramEntity> = {
       id,
@@ -155,7 +140,7 @@ export class ScheduledProgramController {
 
   private transformToResponseDto(
     scheduledProgram: ScheduledProgramEntity,
-  ): ScheduledProgramResponseDto {
+  ): ScheduledProgramResponse {
     const originalPrice = scheduledProgram.program?.price
       ? Number(scheduledProgram.program.price)
       : 0
@@ -175,6 +160,6 @@ export class ScheduledProgramController {
       discounted_price: Number(discountedPrice.toFixed(2)),
       discount_amount: Number(discountAmount.toFixed(2)),
       has_discount: discountPercentage > 0,
-    } as ScheduledProgramResponseDto
+    } as ScheduledProgramResponse
   }
 }

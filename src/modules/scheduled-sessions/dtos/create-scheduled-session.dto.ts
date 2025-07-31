@@ -1,12 +1,11 @@
 import { ScheduledSessionStatus } from '@common/enums'
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { UUIDField, OptionalEnumField } from '@common/smart-docs'
+import { ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   IsDate,
-  IsEnum,
   IsOptional,
   IsString,
-  IsUUID,
   Matches,
 } from 'class-validator'
 
@@ -42,26 +41,21 @@ export class CreateScheduledSessionDto {
   })
   end_time?: string | null
 
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the scheduled program this session belongs to',
   })
-  @IsUUID()
   scheduled_program_id: string
 
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the base session being scheduled',
   })
-  @IsUUID()
   session_id: string
 
-  @ApiPropertyOptional({
-    enum: ScheduledSessionStatus,
+  @OptionalEnumField(ScheduledSessionStatus, {
     example: ScheduledSessionStatus.SCHEDULED,
     description: 'Initial status of the scheduled session',
   })
-  @IsOptional()
-  @IsEnum(ScheduledSessionStatus)
   status?: ScheduledSessionStatus
 } 

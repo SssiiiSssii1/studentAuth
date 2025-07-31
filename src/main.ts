@@ -1,5 +1,6 @@
 import { CustomConfigService } from '@common/config'
 import { LoggingInterceptor } from '@common/interceptors'
+import { SwaggerEnhancerService } from '@common/smart-docs'
 import fastifyCompress from '@fastify/compress'
 import fastifyCookie from '@fastify/cookie'
 import helmet from '@fastify/helmet'
@@ -98,7 +99,12 @@ async function bootstrap() {
       .build()
 
     const document = SwaggerModule.createDocument(app, swaggerConfig)
-    SwaggerModule.setup('apidoc', app, document, swaggerOptions)
+
+    // Enhance document with smart-docs features
+    const swaggerEnhancer = app.get(SwaggerEnhancerService)
+    const enhancedDocument = swaggerEnhancer.enhanceOpenAPIDocument(document)
+
+    SwaggerModule.setup('apidoc', app, enhancedDocument, swaggerOptions)
     logger.log('Swagger UI is available at /apidoc')
   }
 

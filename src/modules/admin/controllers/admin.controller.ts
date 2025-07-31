@@ -2,9 +2,10 @@ import { FilterQuery, Roles, SwaggerDocumentationPaginationQuery } from '@common
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
+import { SmartResponse } from '@common/smart-docs'
 import { Controller, Get, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { AdminFilterDto } from '../dtos/admin-filter.dto'
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { AdminFilterDto, AdminPaginatedResponseDto, AdminResponseSchema } from '../dtos'
 import { AdminEntity } from '../entities/admin.entity'
 import { AdminService } from '../services/admin.service'
 
@@ -20,28 +21,10 @@ export class AdminController {
         summary: 'Get all admins with pagination and filtering',
         description: 'Retrieve a paginated list of admins with optional filtering by email',
     })
-    @ApiResponse({
-        status: 200,
-        description: 'Successfully retrieved paginated admins',
-        schema: {
-            type: 'object',
-            properties: {
-                totalCount: { type: 'number', example: 25 },
-                pages: { type: 'number', example: 3 },
-                items: {
-                    type: 'array',
-                    items: { $ref: '#/components/schemas/AdminEntity' },
-                },
-            },
-        },
-    })
-    @ApiResponse({
-        status: 401,
-        description: 'Unauthorized - Invalid or missing authentication token',
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'Forbidden - Insufficient permissions (Admin role required)',
+    @SmartResponse({
+        success: AdminPaginatedResponseDto,
+        successDescription: 'Successfully retrieved paginated admins',
+        includeCommonErrors: true,
     })
     @SwaggerDocumentationPaginationQuery()
     @Roles(Role.ADMIN)
@@ -49,39 +32,23 @@ export class AdminController {
     async findAll(
         @FilterQuery() filter: AdminFilterDto,
         @Query() pagination: Pagination,
-    ): Promise<{ totalCount: number; pages: number; items: AdminEntity[] }> {
+    ): Promise<AdminPaginatedResponseDto> {
         const whereClause = filter.toWhereClause()
-        return await this.adminService.findAllWithPagination(whereClause, ['refreshTokens'], pagination)
+        return await this.adminService.findAllWithPagination(whereClause, ['refreshTokens'], pagination) as any
     }
 
     @ApiOperation({
         summary: 'Get admin by ID',
         description: 'Retrieve a specific admin by their unique identifier',
     })
-    @ApiResponse({
-        status: 200,
-        description: 'Admin found successfully',
-        type: AdminEntity,
-    })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad Request - Invalid UUID format',
-    })
-    @ApiResponse({
-        status: 401,
-        description: 'Unauthorized - Invalid or missing authentication token',
-    })
-    @ApiResponse({
-        status: 403,
-        description: 'Forbidden - Insufficient permissions (Admin role required)',
-    })
-    @ApiResponse({
-        status: 404,
-        description: 'Admin not found',
+    @SmartResponse({
+        success: AdminResponseSchema,
+        successDescription: 'Admin found successfully',
+        includeCommonErrors: true,
     })
     @Roles(Role.ADMIN)
     @Get(':id')
-    async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<AdminEntity> {
-        return await this.adminService.findOneBy({ id })
+    async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<AdminResponseSchema> {
+        return await this.adminService.findOneBy({ id }) as any
     }
 }

@@ -2,6 +2,7 @@ import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
+import { MessageResponseSchema, SmartResponse } from '@common/smart-docs'
 import {
   Body,
   Controller,
@@ -14,13 +15,14 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { FindOptionsWhere } from 'typeorm'
 import {
   CreateProgramDto,
   ProgramDetailDto,
   ProgramFilterDto,
   ProgramPaginatedResponseDto,
+  ProgramResponseSchema,
   UpdateProgramDetailsDto,
   UpdateProgramDto,
 } from '../dtos'
@@ -42,14 +44,10 @@ export class ProgramController {
     description:
       'Retrieve a paginated list of programs with essential information and filtering options',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully retrieved paginated programs',
-    type: ProgramPaginatedResponseDto,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
+  @SmartResponse({
+    success: ProgramPaginatedResponseDto,
+    successDescription: 'Successfully retrieved paginated programs',
+    includeCommonErrors: true,
   })
   @SwaggerDocumentationPaginationQuery()
   async findAllPrograms(
@@ -66,22 +64,10 @@ export class ProgramController {
     description:
       'Retrieve detailed program information including sessions, materials, and signed URLs for media',
   })
-  @ApiResponse({
-    status: 200,
-    type: ProgramDetailDto,
-    description: 'The program with detailed information and session summaries',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: ProgramDetailDto,
+    successDescription: 'The program with detailed information and session summaries',
+    includeCommonErrors: true,
   })
   async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<ProgramDetailDto> {
     return this.programService.findProgramWithSessions(id)
@@ -94,22 +80,12 @@ export class ProgramController {
       'Create a new program with basic information - this is the first step in program creation',
   })
   @ApiBody({ type: CreateProgramDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Program created successfully',
-    type: ProgramEntity,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'Conflict - Program with this title already exists',
+  @SmartResponse({
+    success: ProgramResponseSchema,
+    successStatus: 201,
+    successDescription: 'Program created successfully',
+    errors: [{ status: 409, description: 'Conflict - Program with this title already exists' }],
+    includeCommonErrors: true,
   })
   async createProgram(@Body() createDto: CreateProgramDto): Promise<ProgramEntity> {
     return this.programService.createProgram(createDto)
@@ -121,22 +97,10 @@ export class ProgramController {
     description: 'Update basic program information',
   })
   @ApiBody({ type: UpdateProgramDto })
-  @ApiResponse({
-    status: 200,
-    type: ProgramEntity,
-    description: 'The program has been successfully updated.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: ProgramResponseSchema,
+    successDescription: 'The program has been successfully updated.',
+    includeCommonErrors: true,
   })
   async updateProgram(
     @Param('id', ParseUUIDPipe) id: string,
@@ -151,22 +115,10 @@ export class ProgramController {
     description: 'Update detailed program information including course content and media',
   })
   @ApiBody({ type: UpdateProgramDetailsDto })
-  @ApiResponse({
-    status: 200,
-    description: 'Program details updated successfully',
-    type: ProgramEntity,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: ProgramResponseSchema,
+    successDescription: 'Program details updated successfully',
+    includeCommonErrors: true,
   })
   async updateProgramDetails(
     @Param('id', ParseUUIDPipe) id: string,
@@ -180,27 +132,10 @@ export class ProgramController {
     summary: 'Delete program',
     description: 'Soft delete a program by ID',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'The program has been successfully deleted.',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Program deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'The program has been successfully deleted.',
+    includeCommonErrors: true,
   })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<{ message: string }> {
     const conditions: FindOptionsWhere<ProgramEntity> = {
@@ -215,27 +150,10 @@ export class ProgramController {
     summary: 'Delete program course card photo',
     description: 'Remove the course card photo from a program',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Course card photo deleted successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Course card photo deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'Course card photo deleted successfully',
+    includeCommonErrors: true,
   })
   async removeCourseCardPhoto(
     @Param('id', ParseUUIDPipe) id: string,
@@ -249,27 +167,10 @@ export class ProgramController {
     summary: 'Delete program course details GIF',
     description: 'Remove the course details GIF from a program',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Course details GIF deleted successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Course details GIF deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'Course details GIF deleted successfully',
+    includeCommonErrors: true,
   })
   async removeCourseDetailsGif(
     @Param('id', ParseUUIDPipe) id: string,
@@ -283,22 +184,10 @@ export class ProgramController {
     summary: 'Finalize program and set status to COMPLETED',
     description: 'Mark a program as finalized and ready for scheduling',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Program finalized successfully',
-    type: ProgramEntity,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or program is incomplete',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: ProgramResponseSchema,
+    successDescription: 'Program finalized successfully',
+    includeCommonErrors: true,
   })
   async finalizeProgram(@Param('id', ParseUUIDPipe) id: string): Promise<ProgramEntity> {
     return this.programService.finalizeProgram(id)

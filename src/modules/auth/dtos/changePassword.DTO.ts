@@ -1,19 +1,23 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { IsString, MinLength } from 'class-validator'
+import { PasswordField } from '@common/smart-docs'
 export class ChangePassword {
-
-    @ApiProperty({ example: "12345678", minLength: 8 })
-    @IsString()
-    @MinLength(8)
+    @PasswordField({
+        example: "12345678",
+        minLength: 8,
+        description: 'Current password'
+    })
     oldPass: string
 
-    @ApiProperty({ example: "12345678", minLength: 8 })
-    @IsString()
-    @MinLength(8)
+    @PasswordField({
+        example: "12345678",
+        minLength: 8,
+        description: 'New password'
+    })
     newPass: string
 
-    @ApiProperty({ example: "12345678", minLength: 8 })
-    @IsString()
-    @MinLength(8)
+    @PasswordField({
+        example: "12345678",
+        minLength: 8,
+        description: 'Confirm new password'
+    })
     confirmNewPass: string
 }

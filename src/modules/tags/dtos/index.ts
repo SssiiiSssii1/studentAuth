@@ -1,3 +1,6 @@
 export { CreateTagDto } from './create-tag.dto'
 export { TagFilterDto } from './tag-filter.dto'
+export type { TagResponse } from './tag-response.dto'
+export { TagResponseSchema } from './tag-response.schema'
+export { TagPaginatedResponseDto } from './tag-paginated-response.dto'
 export { UpdateTagDto } from './update-tag.dto' 

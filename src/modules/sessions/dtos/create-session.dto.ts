@@ -1,38 +1,24 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import {
-  IsNumber,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-  Min,
-  MinLength,
-} from 'class-validator'
+import { StringField, OptionalStringField, UUIDField } from '@common/smart-docs'
 
 export class CreateSessionDto {
-  @ApiProperty({
+  @StringField({
     example: 'Introduction to Blender Interface',
     description: 'Session title',
+    minLength: 3,
     maxLength: 255,
   })
-  @IsString()
-  @MinLength(3)
-  @MaxLength(255)
   title: string
 
-  @ApiPropertyOptional({
+  @OptionalStringField({
     example: 'Learn the basics of Blender interface and navigation tools',
     description: 'Detailed session description',
+    maxLength: 1000,
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(1000)
   description?: string
 
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the program this session belongs to',
   })
-  @IsUUID()
   program_id: string
 }

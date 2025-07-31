@@ -1,3 +1,6 @@
 export { CreateInstructorDto } from './create-instructor.dto'
 export { InstructorFilterDto } from './instructor-filter.dto'
+export type { InstructorResponse } from './instructor-response.dto'
+export { InstructorResponseSchema } from './instructor-response.schema'
+export { InstructorPaginatedResponseDto } from './instructor-paginated-response.dto'
 export { UpdateInstructorDto } from './update-instructor.dto' 

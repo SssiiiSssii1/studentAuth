@@ -1,3 +1,6 @@
 export { CreateSessionDto } from './create-session.dto'
 export { UpdateSessionDto } from './update-session.dto'
-export { SessionFilterDto } from './session-filter.dto' 
+export { SessionFilterDto } from './session-filter.dto'
+export type { SessionResponse } from './session-response.dto'
+export { SessionResponseSchema } from './session-response.schema'
+export { SessionPaginatedResponseDto } from './session-paginated-response.dto' 

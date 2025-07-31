@@ -1,42 +1,38 @@
-import { ApiProperty } from '@nestjs/swagger'
-import { IsEmail, IsString, Length, Matches, MinLength } from 'class-validator'
+import { EmailField, PasswordField, StringField } from '@common/smart-docs'
+import { Length, Matches } from 'class-validator'
 
 export class RequestPasswordResetOtpDto {
-  @ApiProperty({
+  @EmailField({
     description: 'Email address to send OTP to',
     example: 'admin@example.com',
   })
-  @IsEmail()
   email: string
 }
 
 export class VerifyOtpDto {
-  @ApiProperty({
+  @StringField({
     description: '6-digit OTP code',
     example: '123456',
     minLength: 6,
     maxLength: 6,
   })
-  @IsString()
   @Length(6, 6, { message: 'OTP must be exactly 6 digits' })
   @Matches(/^\d{6}$/, { message: 'OTP must contain only digits' })
   otp: string
 }
 
 export class ResetPasswordDto {
-  @ApiProperty({
+  @PasswordField({
     description: 'New password',
     example: 'newPassword123!',
     minLength: 8,
   })
-  @IsString()
-  @MinLength(8, { message: 'Password must be at least 8 characters long' })
   newPassword: string
 
-  @ApiProperty({
+  @PasswordField({
     description: 'Confirm new password',
     example: 'newPassword123!',
+    minLength: 8,
   })
-  @IsString()
   confirmNewPassword: string
 }

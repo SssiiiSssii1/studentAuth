@@ -19,8 +19,9 @@ import {
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger'
+import { SmartResponse } from '@common/smart-docs'
 import { FindOptionsWhere } from 'typeorm'
-import { UpdateScheduledSessionDto } from '../dtos'
+import { UpdateScheduledSessionDto, ScheduledSessionResponseSchema } from '../dtos'
 import { ScheduledSessionEntity } from '../entities/scheduled-session.entity'
 import { ScheduledSessionService } from '../services/scheduled-session.service'
 
@@ -97,22 +98,10 @@ export class ScheduledSessionController {
     description: 'Update an existing scheduled session with new scheduling information',
   })
   @ApiBody({ type: UpdateScheduledSessionDto })
-  @ApiResponse({
-    status: 200,
-    type: ScheduledSessionEntity,
-    description: 'The scheduled session has been successfully updated.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Scheduled session not found',
+  @SmartResponse({
+    success: ScheduledSessionResponseSchema,
+    successDescription: 'The scheduled session has been successfully updated.',
+    includeCommonErrors: true
   })
   async updateScheduledSession(
     @Param('id', ParseUUIDPipe) id: string,
@@ -126,27 +115,10 @@ export class ScheduledSessionController {
     summary: 'Delete scheduled session',
     description: 'Soft delete a scheduled session by ID',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'The scheduled session has been successfully deleted.',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Scheduled session deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Scheduled session not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'The scheduled session has been successfully deleted.',
+    includeCommonErrors: true
   })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<{ message: string }> {
     const conditions: FindOptionsWhere<ScheduledSessionEntity> = {
@@ -167,14 +139,11 @@ export class ScheduledSessionController {
     enum: ScheduledSessionStatus,
     description: 'Session status to filter by',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Scheduled sessions retrieved successfully',
-    type: [ScheduledSessionEntity],
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
+  @SmartResponse({
+    success: ScheduledSessionResponseSchema,
+    isArray: true,
+    successDescription: 'Scheduled sessions retrieved successfully',
+    includeCommonErrors: true
   })
   async getScheduledSessionsByStatus(
     @Param('status') status: ScheduledSessionStatus,

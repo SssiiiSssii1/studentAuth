@@ -1,24 +1,10 @@
 import { Roles } from '@common/decorators'
 import { Role, UploadEntityType, UploadField } from '@common/enums'
 import { RolesGuard } from '@common/guards'
-import {
-  Body,
-  Controller,
-  Delete,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  UseGuards,
-} from '@nestjs/common'
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiParam,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
-import { ConfirmUploadDto, FileDuplicateException, PresignedUrlResponseDto } from '../dtos'
+import { SmartResponse } from '@common/smart-docs'
+import { Body, Controller, Delete, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger'
+import { ConfirmUploadDto, PresignedUrlResponseDto } from '../dtos'
 import { UnifiedUploadService } from '../services'
 
 @ApiTags('uploads')
@@ -83,23 +69,17 @@ export class UploadController {
       },
     },
   })
-  @ApiResponse({
-    status: 201,
-    description: 'Presigned URL generated successfully',
-    type: PresignedUrlResponseDto,
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data, validation errors, or file already exists',
-    type: FileDuplicateException,
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Entity not found',
+  @SmartResponse({
+    success: PresignedUrlResponseDto,
+    successStatus: 201,
+    successDescription: 'Presigned URL generated successfully',
+    errors: [
+      {
+        status: 400,
+        description: 'Bad Request - Invalid input data, validation errors, or file already exists',
+      },
+    ],
+    includeCommonErrors: true,
   })
   async generatePresignedUrl(
     @Body('fileName') fileName: string,
@@ -125,28 +105,10 @@ export class UploadController {
     description: 'Confirm that a file has been successfully uploaded to S3 and update the database',
   })
   @ApiBody({ type: ConfirmUploadDto })
-  @ApiResponse({
-    status: 200,
-    description: 'Upload confirmed successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'Upload confirmed successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid upload ID or confirmation data',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Upload record not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'Upload confirmed successfully',
+    includeCommonErrors: true,
   })
   async confirmUpload(@Body() confirmDto: ConfirmUploadDto): Promise<void> {
     return this.unifiedUploadService.confirmUpload(confirmDto)
@@ -163,28 +125,10 @@ export class UploadController {
     summary: 'Delete file by upload ID',
     description: 'Delete a file from both S3 storage and database records',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'File deleted successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'File deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'File not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'File deleted successfully',
+    includeCommonErrors: true,
   })
   async deleteFile(
     @Param('uploadId', ParseUUIDPipe) uploadId: string,

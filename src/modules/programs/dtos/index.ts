@@ -1,6 +1,8 @@
 export { CreateProgramDto } from './create-program.dto'
 export { ProgramFilterDto } from './program-filter.dto'
 export { ProgramPaginatedResponseDto } from './program-paginated-response.dto'
+export type { ProgramResponse } from './program-response.dto'
+export { ProgramResponseSchema } from './program-response.schema'
 export {
   ProgramDetailDto,
   ProgramSummaryDto,

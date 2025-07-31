@@ -2,6 +2,7 @@ import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
+import { SmartResponse } from '@common/smart-docs'
 import {
   Body,
   Controller,
@@ -14,9 +15,9 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { FindOptionsWhere } from 'typeorm'
-import { CreateInstructorDto, InstructorFilterDto, UpdateInstructorDto } from '../dtos'
+import { CreateInstructorDto, InstructorFilterDto, InstructorPaginatedResponseDto, InstructorResponseSchema, UpdateInstructorDto } from '../dtos'
 import { InstructorEntity } from '../entities/instructor.entity'
 import { InstructorService } from '../services/instructor.service'
 
@@ -35,31 +36,17 @@ export class InstructorController {
     description:
       'Retrieve a paginated list of instructors with optional filtering by name or email',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully retrieved paginated instructors',
-    schema: {
-      type: 'object',
-      properties: {
-        totalCount: { type: 'number', example: 20 },
-        pages: { type: 'number', example: 2 },
-        items: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/InstructorEntity' },
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
+  @SmartResponse({
+    success: InstructorPaginatedResponseDto,
+    successDescription: 'Successfully retrieved paginated instructors',
+    includeCommonErrors: true,
   })
   @SwaggerDocumentationPaginationQuery()
   async findAllInstructors(
     @Paginate() pagination: Pagination,
     @Query() filter: InstructorFilterDto,
-  ): Promise<{ totalCount: number; pages: number; items: InstructorEntity[] }> {
-    return this.instructorService.findFilteredInstructors(filter, pagination)
+  ): Promise<InstructorPaginatedResponseDto> {
+    return this.instructorService.findFilteredInstructors(filter, pagination) as any
   }
 
   @Get(':id')
@@ -68,25 +55,13 @@ export class InstructorController {
     summary: 'Get instructor by id',
     description: 'Retrieve a specific instructor by their unique identifier',
   })
-  @ApiResponse({
-    status: 200,
-    type: InstructorEntity,
-    description: 'The found instructor',
+  @SmartResponse({
+    success: InstructorResponseSchema,
+    successDescription: 'The found instructor',
+    includeCommonErrors: true,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Instructor not found',
-  })
-  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<InstructorEntity> {
-    return this.instructorService.findOneBy({ id })
+  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<InstructorResponseSchema> {
+    return this.instructorService.findOneBy({ id }) as any
   }
 
   @Post()
@@ -95,25 +70,15 @@ export class InstructorController {
     description: 'Create a new instructor with the provided information',
   })
   @ApiBody({ type: CreateInstructorDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Instructor created successfully',
-    type: InstructorEntity,
+  @SmartResponse({
+    success: InstructorResponseSchema,
+    successStatus: 201,
+    successDescription: 'Instructor created successfully',
+    errors: [{ status: 409, description: 'Conflict - Instructor with this email already exists' }],
+    includeCommonErrors: true,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'Conflict - Instructor with this email already exists',
-  })
-  async createInstructor(@Body() createDto: CreateInstructorDto): Promise<InstructorEntity> {
-    return this.instructorService.createInstructor(createDto)
+  async createInstructor(@Body() createDto: CreateInstructorDto): Promise<InstructorResponseSchema> {
+    return this.instructorService.createInstructor(createDto) as any
   }
 
   @Put(':id')
@@ -122,28 +87,16 @@ export class InstructorController {
     description: 'Update an existing instructor with new information',
   })
   @ApiBody({ type: UpdateInstructorDto })
-  @ApiResponse({
-    status: 200,
-    type: InstructorEntity,
-    description: 'The instructor has been successfully updated.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Instructor not found',
+  @SmartResponse({
+    success: InstructorResponseSchema,
+    successDescription: 'The instructor has been successfully updated.',
+    includeCommonErrors: true,
   })
   async updateInstructor(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateInstructorDto,
-  ): Promise<InstructorEntity> {
-    return this.instructorService.updateInstructor(id, updateDto)
+  ): Promise<InstructorResponseSchema> {
+    return this.instructorService.updateInstructor(id, updateDto) as any
   }
 
   @Delete(':id')
@@ -151,27 +104,10 @@ export class InstructorController {
     summary: 'Delete instructor',
     description: 'Soft delete an instructor by ID',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'The instructor has been successfully deleted.',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Instructor deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Instructor not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'The instructor has been successfully deleted.',
+    includeCommonErrors: true,
   })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<{ message: string }> {
     const conditions: FindOptionsWhere<InstructorEntity> = {
@@ -187,16 +123,12 @@ export class InstructorController {
     summary: 'Search instructors by name',
     description: 'Search for instructors whose names contain the specified string',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Instructors found successfully',
-    type: [InstructorEntity],
+  @SmartResponse({
+    success: InstructorResponseSchema,
+    successDescription: 'Instructors found successfully',
+    includeCommonErrors: true,
   })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  async searchInstructorsByName(@Param('name') name: string): Promise<InstructorEntity[]> {
-    return this.instructorService.findInstructorsByName(name)
+  async searchInstructorsByName(@Param('name') name: string): Promise<InstructorResponseSchema[]> {
+    return this.instructorService.findInstructorsByName(name) as any
   }
 }

@@ -1,3 +1,6 @@
 export { AnnouncementFilterDto } from './announcement-filter.dto'
+export type { AnnouncementResponse } from './announcement-response.dto'
+export { AnnouncementResponseSchema } from './announcement-response.schema'
+export { AnnouncementPaginatedResponseDto } from './announcement-paginated-response.dto'
 export { CreateAnnouncementDto } from './create-announcement.dto'
 export { UpdateAnnouncementDto } from './update-announcement.dto' 

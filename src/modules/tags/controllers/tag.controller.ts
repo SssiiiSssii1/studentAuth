@@ -15,8 +15,10 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { CreateTagDto, TagFilterDto } from '../dtos'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { SmartResponse } from '@common/smart-docs'
+// import { ApiInlinePaginatedResponse } from '@common/smart-docs/decorators/inline-response.decorators' // Removed file
+import { CreateTagDto, TagFilterDto, TagPaginatedResponseDto, TagResponse, TagResponseSchema } from '../dtos'
 import { TagEntity } from '../entities/tag.entity'
 import { TagService } from '../services/tag.service'
 
@@ -34,34 +36,20 @@ export class TagController {
     summary: 'Get all tags with pagination and filtering',
     description: 'Retrieve a paginated list of tags with optional filtering',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully retrieved paginated tags',
-    schema: {
-      type: 'object',
-      properties: {
-        totalCount: { type: 'number', example: 15 },
-        pages: { type: 'number', example: 2 },
-        items: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/TagEntity' },
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
+  @SmartResponse({
+    success: TagPaginatedResponseDto,
+    successDescription: 'Successfully retrieved paginated tags',
+    includeCommonErrors: true,
   })
   @SwaggerDocumentationPaginationQuery()
   async findAllTags(
     @Paginate() pagination: Pagination,
     @Query() filter: TagFilterDto,
-  ): Promise<{ totalCount: number; pages: number; items: TagEntity[] }> {
-    return this.tagService.findAllWithPagination(filter.toWhereClause(), [], pagination, {
+  ): Promise<TagPaginatedResponseDto> {
+    return await this.tagService.findAllWithPagination(filter.toWhereClause(), [], pagination, {
       id: true,
       name: true,
-    })
+    }) as any
   }
 
   // @Get(':id')
@@ -83,25 +71,14 @@ export class TagController {
     description: 'Create a new tag with the provided name',
   })
   @ApiBody({ type: CreateTagDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Tag created successfully',
-    type: TagEntity,
+  @SmartResponse({
+    success: TagResponseSchema,
+    successStatus: 201,
+    successDescription: 'Tag created successfully',
+    includeCommonErrors: true
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'Conflict - Tag with this name already exists',
-  })
-  async createTag(@Body() createDto: CreateTagDto): Promise<TagEntity> {
-    return this.tagService.createTag(createDto)
+  async createTag(@Body() createDto: CreateTagDto): Promise<TagResponseSchema> {
+    return this.tagService.createTag(createDto) as any
   }
 
   // @Put(':id')

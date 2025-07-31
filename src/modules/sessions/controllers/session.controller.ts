@@ -1,6 +1,8 @@
 import { CacheTTL, Roles } from '@common/decorators'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
+import { SmartResponse } from '@common/smart-docs'
+// import { ApiInlineArrayResponse } from '@common/smart-docs/decorators/inline-response.decorators' // Removed file
 import {
   Body,
   Controller,
@@ -12,9 +14,9 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { FindOptionsWhere } from 'typeorm'
-import { CreateSessionDto, UpdateSessionDto } from '../dtos'
+import { CreateSessionDto, SessionPaginatedResponseDto, SessionResponse, SessionResponseSchema, UpdateSessionDto } from '../dtos'
 import { SessionEntity } from '../entities/session.entity'
 import { SessionService } from '../services/session.service'
 
@@ -32,39 +34,13 @@ export class SessionController {
     summary: 'Get session by id with signed URLs for files',
     description: 'Retrieve a specific session with signed URLs for media files and materials',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'The found session with signed file URLs',
-    schema: {
-      type: 'object',
-      properties: {
-        id: { type: 'string', format: 'uuid' },
-        created_at: { type: 'string', format: 'date-time' },
-        updated_at: { type: 'string', format: 'date-time' },
-        deleted_at: { type: 'string', format: 'date-time', nullable: true },
-        session_number: { type: 'number' },
-        title: { type: 'string' },
-        description: { type: 'string' },
-        thumbnail: { type: 'string', nullable: true },
-        session_material: { type: 'object', nullable: true },
-        program_id: { type: 'string', format: 'uuid' },
-      },
-    },
+  @SmartResponse({
+    success: SessionResponseSchema,
+    successDescription: 'The found session with signed file URLs',
+    includeCommonErrors: true,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session not found',
-  })
-  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<any> {
-    return this.sessionService.findSessionWithSignedUrls(id)
+  async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<SessionResponseSchema> {
+    return this.sessionService.findSessionWithSignedUrls(id) as any
   }
 
   @Post()
@@ -73,25 +49,14 @@ export class SessionController {
     description: 'Create a new session within a program',
   })
   @ApiBody({ type: CreateSessionDto })
-  @ApiResponse({
-    status: 201,
-    description: 'Session created successfully',
-    type: SessionEntity,
+  @SmartResponse({
+    success: SessionResponseSchema,
+    successStatus: 201,
+    successDescription: 'Session created successfully',
+    includeCommonErrors: true,
   })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
-  })
-  async createSession(@Body() createDto: CreateSessionDto): Promise<SessionEntity> {
-    return this.sessionService.createSession(createDto)
+  async createSession(@Body() createDto: CreateSessionDto): Promise<SessionResponseSchema> {
+    return this.sessionService.createSession(createDto) as any
   }
 
   @Put(':id')
@@ -100,28 +65,16 @@ export class SessionController {
     description: 'Update an existing session with new information',
   })
   @ApiBody({ type: UpdateSessionDto })
-  @ApiResponse({
-    status: 200,
-    type: SessionEntity,
-    description: 'The session has been successfully updated.',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session not found',
+  @SmartResponse({
+    success: SessionResponseSchema,
+    successDescription: 'The session has been successfully updated.',
+    includeCommonErrors: true,
   })
   async updateSession(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() updateDto: UpdateSessionDto,
-  ): Promise<SessionEntity> {
-    return this.sessionService.updateSession(id, updateDto)
+  ): Promise<SessionResponseSchema> {
+    return this.sessionService.updateSession(id, updateDto) as any
   }
 
   @Delete(':id')
@@ -129,27 +82,10 @@ export class SessionController {
     summary: 'Delete session',
     description: 'Soft delete a session by ID',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'The session has been successfully deleted.',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Session deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'The session has been successfully deleted.',
+    includeCommonErrors: true,
   })
   async remove(@Param('id', ParseUUIDPipe) id: string): Promise<{ message: string }> {
     const conditions: FindOptionsWhere<SessionEntity> = {
@@ -164,27 +100,10 @@ export class SessionController {
     summary: 'Delete session thumbnail',
     description: 'Remove the thumbnail image from a session',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Session thumbnail deleted successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Session thumbnail deleted successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Session not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'Session thumbnail deleted successfully',
+    includeCommonErrors: true,
   })
   async removeThumbnail(@Param('id', ParseUUIDPipe) id: string): Promise<{ message: string }> {
     await this.sessionService.deleteFileField(id, 'thumbnail')
@@ -197,27 +116,16 @@ export class SessionController {
     summary: 'Get sessions by program ID',
     description: 'Retrieve all sessions belonging to a specific program',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Sessions retrieved successfully',
-    type: [SessionEntity],
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program not found',
+  @SmartResponse({
+    success: SessionResponseSchema,
+    isArray: true,
+    successDescription: 'Sessions retrieved successfully',
+    includeCommonErrors: true,
   })
   async getSessionsByProgram(
     @Param('programId', ParseUUIDPipe) programId: string,
-  ): Promise<SessionEntity[]> {
-    return this.sessionService.findSessionsByProgram(programId)
+  ): Promise<SessionResponseSchema[]> {
+    return await this.sessionService.findSessionsByProgram(programId) as any
   }
 
   @Put('reorder/:programId')
@@ -243,28 +151,10 @@ export class SessionController {
       required: ['id', 'session_number'],
     },
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Session reordered successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'Session reordered successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Program or session not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'Session reordered successfully',
+    includeCommonErrors: true,
   })
   async reorderSession(
     @Param('programId', ParseUUIDPipe) programId: string,

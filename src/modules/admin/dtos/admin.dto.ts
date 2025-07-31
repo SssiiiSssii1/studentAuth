@@ -1,13 +1,14 @@
-import { ApiProperty } from "@nestjs/swagger"
-import { IsEmail, IsString, MinLength } from "class-validator"
+import { EmailField, PasswordField } from '@common/smart-docs'
 
 export class AdminDto {
-    @ApiProperty({ example: "sisi@gmail.com" })
-    @IsEmail()
+    @EmailField({
+        example: "sisi@gmail.com"
+    })
     email: string
 
-    @ApiProperty({ example: "12345678", minLength: 8 })
-    @IsString()
-    @MinLength(8)
+    @PasswordField({
+        example: "12345678",
+        minLength: 8
+    })
     password: string
 }

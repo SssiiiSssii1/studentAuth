@@ -1,25 +1,21 @@
+import { StringField, UUIDField } from '@common/smart-docs'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   IsArray,
   IsOptional,
-  IsString,
   IsUrl,
-  IsUUID,
   MaxLength,
-  MinLength,
   ValidateNested,
 } from 'class-validator'
 
 export class FileItemDto {
-  @ApiProperty({
+  @StringField({
     example: 'Character Model',
     description: 'Title of the file',
+    minLength: 1,
     maxLength: 255,
   })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
   title: string
 
   @ApiProperty({
@@ -33,14 +29,12 @@ export class FileItemDto {
 }
 
 export class VideoItemDto {
-  @ApiProperty({
+  @StringField({
     example: 'Introduction Video',
     description: 'Title of the video',
+    minLength: 1,
     maxLength: 255,
   })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
   title: string
 
   @ApiProperty({
@@ -54,14 +48,12 @@ export class VideoItemDto {
 }
 
 export class LinkItemDto {
-  @ApiProperty({
+  @StringField({
     example: 'Blender Documentation',
     description: 'Title of the link',
+    minLength: 1,
     maxLength: 255,
   })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
   title: string
 
   @ApiProperty({
@@ -75,11 +67,10 @@ export class LinkItemDto {
 }
 
 export class CreateSessionMaterialDto {
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the session this material belongs to',
   })
-  @IsUUID()
   session_id: string
 
   @IsOptional()

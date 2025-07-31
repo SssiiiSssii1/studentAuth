@@ -1,48 +1,34 @@
 import { UploadEntityType, UploadField } from '@common/enums'
+import { StringField, EnumField, UUIDField, OptionalStringField } from '@common/smart-docs'
+import { ValidateIf, IsEnum, IsUUID, IsString, MaxLength } from 'class-validator'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import {
-  IsEnum,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-  MinLength,
-  ValidateIf,
-} from 'class-validator'
 
 export class GeneratePresignedUrlDto {
-  @ApiProperty({
+  @StringField({
     example: 'character-model.obj',
     description: 'Original filename with extension',
+    minLength: 1,
     maxLength: 255,
   })
-  @IsString()
-  @MinLength(1)
-  @MaxLength(255)
   fileName: string
 
-  @ApiProperty({
+  @StringField({
     example: 'application/pdf',
     description: 'MIME type of the file',
     maxLength: 100,
   })
-  @IsString()
-  @MaxLength(100)
   fileType: string
 
-  @ApiProperty({
-    enum: UploadEntityType,
+  @EnumField(UploadEntityType, {
     example: UploadEntityType.PROGRAM,
     description: 'Type of entity this file belongs to',
   })
-  @IsEnum(UploadEntityType)
   entityType: UploadEntityType
 
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the entity this file belongs to',
   })
-  @IsUUID()
   entityId: string
 
   @ApiPropertyOptional({
@@ -55,14 +41,11 @@ export class GeneratePresignedUrlDto {
   @IsEnum(UploadField)
   field?: UploadField
 
-  @ApiPropertyOptional({
+  @OptionalStringField({
     example: 'sha256:a1b2c3d4e5f6...',
     description: 'SHA-256 hash of the file content to check for duplicates before upload',
     maxLength: 100,
   })
-  @IsOptional()
-  @IsString()
-  @MaxLength(100)
   fileHash?: string
 }
 

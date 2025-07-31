@@ -8,15 +8,8 @@ import {
 import { Pagination } from '@common/dtos'
 import { FileCategory, Role, SupportedFileType } from '@common/enums'
 import { RolesGuard } from '@common/guards'
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  UseGuards,
-} from '@nestjs/common'
+import { ApiPaginatedResponse, SmartResponse } from '@common/smart-docs'
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common'
 import {
   ApiBearerAuth,
   ApiBody,
@@ -43,25 +36,7 @@ export class FileLibraryController {
     description:
       'Retrieve a paginated list of files in the library with comprehensive filtering options',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully retrieved paginated file library',
-    schema: {
-      type: 'object',
-      properties: {
-        totalCount: { type: 'number', example: 50 },
-        pages: { type: 'number', example: 5 },
-        items: {
-          type: 'array',
-          items: { $ref: '#/components/schemas/FileLibraryItemDto' },
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
+  @ApiPaginatedResponse(FileLibraryItemDto, 'Successfully retrieved paginated file library')
   @SwaggerDocumentationPaginationQuery()
   @ApiQuery({
     name: 'category',
@@ -130,22 +105,10 @@ export class FileLibraryController {
     summary: 'Get file details by ID',
     description: 'Retrieve detailed information about a specific file in the library',
   })
-  @ApiResponse({
-    status: 200,
-    type: FileLibraryItemDto,
-    description: 'File details',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid UUID format',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'File not found',
+  @SmartResponse({
+    success: FileLibraryItemDto,
+    successDescription: 'File details',
+    includeCommonErrors: true
   })
   async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<FileLibraryItemDto> {
     return this.fileLibraryService.getFileById(id)
@@ -157,28 +120,10 @@ export class FileLibraryController {
     description: 'Attach an existing file from the library to a specific entity',
   })
   @ApiBody({ type: AttachFileToEntityDto })
-  @ApiResponse({
-    status: 200,
-    description: 'File attached to entity successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        success: { type: 'boolean', example: true },
-        message: { type: 'string', example: 'File attached successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Bad Request - Invalid input data or validation errors',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Unauthorized - Invalid or missing authentication token',
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'File or entity not found',
+  @SmartResponse({
+    success: Object,
+    successDescription: 'File attached to entity successfully',
+    includeCommonErrors: true
   })
   async attachFileToEntity(
     @Body() attachDto: AttachFileToEntityDto,

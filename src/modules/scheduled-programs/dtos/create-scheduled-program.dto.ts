@@ -1,24 +1,21 @@
+import { UUIDField, StringField, NumberField } from '@common/smart-docs'
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
 import {
   IsArray,
   IsDate,
-  IsNumber,
-  IsString,
-  IsUUID,
-  Max,
-  Min,
   ValidateIf,
   ValidateNested,
   Matches,
+  IsString,
+  IsUUID,
 } from 'class-validator'
 
 export class ScheduledSessionCreationDto {
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174001',
     description: 'ID of the session to schedule',
   })
-  @IsUUID()
   session_id: string
 
   @ApiProperty({
@@ -68,22 +65,18 @@ export class CreateScheduledProgramDto {
   @ValidateIf(o => o.start_date && o.end_date > o.start_date)
   end_date: Date
 
-  @ApiProperty({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'ID of the base program to schedule',
   })
-  @IsUUID()
   program_id: string
 
-  @ApiProperty({
+  @NumberField({
     example: 15.5,
     description: 'Discount percentage (0-100)',
-    minimum: 0,
-    maximum: 100,
+    min: 0,
+    max: 100,
   })
-  @IsNumber()
-  @Min(0)
-  @Max(100)
   discount: number
 
   @ApiProperty({

@@ -1,3 +1,4 @@
+import { ApiGetResponse, SmartResponse } from '@common/smart-docs'
 import {
   BadRequestException,
   Body,
@@ -10,14 +11,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common'
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiQuery,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import {
   GetCurrentUser,
   GetCurrentUserId,
@@ -32,8 +26,10 @@ import { WrapperType } from '../../../common/types/wrapper.type'
 import { AuthService, LoginResponse } from '../Services/admin.auth.service'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
-import { LoginDTO } from '../dtos/login.DTO'
+import { CurrentUserDto } from '../dtos/current-user.dto'
+import { LoginDTO, LoginResponseSchema, MessageResponseSchema } from '../dtos'
 import { RequestPasswordResetOtpDto, ResetPasswordDto } from '../dtos/reset-password-otp.dto'
+import { ValidatePasswordResponseDto } from '../dtos/validate-password-response.dto'
 
 @ApiTags('Authentication')
 @Controller('auth')
@@ -47,28 +43,11 @@ export class AuthController {
     summary: 'User login',
     description: 'Authenticate user with email and password, returns tokens via cookies',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully logged in - tokens are set as secure httpOnly cookies',
-    schema: {
-      type: 'object',
-      properties: {
-        user: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            email: { type: 'string' },
-            fullName: { type: 'string' },
-            role: { type: 'string' },
-            accessToken: { type: 'string' },
-          },
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid credentials',
+  @SmartResponse({
+    success: LoginResponseSchema,
+    successDescription: 'Successfully logged in - tokens are set as secure httpOnly cookies',
+    errors: [{ status: 401, description: 'Invalid credentials' }],
+    includeCommonErrors: false,
   })
   async login(
     @Body() loginDto: LoginDTO,
@@ -85,28 +64,12 @@ export class AuthController {
     summary: 'Refresh access token',
     description: 'Generate new access and refresh tokens using a valid refresh token',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Tokens refreshed successfully - new tokens are set as secure httpOnly cookies',
-    schema: {
-      type: 'object',
-      properties: {
-        user: {
-          type: 'object',
-          properties: {
-            id: { type: 'string' },
-            email: { type: 'string' },
-            fullName: { type: 'string' },
-            role: { type: 'string' },
-            accessToken: { type: 'string' },
-          },
-        },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid or expired refresh token',
+  @SmartResponse({
+    success: LoginResponseSchema,
+    successDescription:
+      'Tokens refreshed successfully - new tokens are set as secure httpOnly cookies',
+    errors: [{ status: 401, description: 'Invalid or expired refresh token' }],
+    includeCommonErrors: false,
   })
   async refreshAccessToken(
     @GetRefreshToken() refreshToken: string,
@@ -122,15 +85,10 @@ export class AuthController {
     summary: 'User logout',
     description: 'Clear authentication cookies',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Successfully logged out',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Logged out successfully' },
-      },
-    },
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'Successfully logged out',
+    includeCommonErrors: false,
   })
   async logout(
     @GetCurrentUserId() userId: string,
@@ -146,13 +104,11 @@ export class AuthController {
     summary: 'Change password',
     description: "Change the current user's password",
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Password changed successfully',
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid old password',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'Password changed successfully',
+    errors: [{ status: 401, description: 'Invalid old password' }],
+    includeCommonErrors: true,
   })
   async changePassword(@GetCurrentUser() user: TokenPayloadDto, @Body() data: ChangePassword) {
     await this.authService.changePassword(user.email, data)
@@ -165,13 +121,11 @@ export class AuthController {
     summary: 'Change email',
     description: "Change the current user's email address",
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Email changed successfully',
-  })
-  @ApiResponse({
-    status: 409,
-    description: 'Email already exists',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'Email changed successfully',
+    errors: [{ status: 409, description: 'Email already exists' }],
+    includeCommonErrors: true,
   })
   async changeEmail(@GetCurrentUser() user: TokenPayloadDto, @Body() data: ChangeEmailDTO) {
     return await this.authService.changeEmail(user.email, data)
@@ -184,19 +138,10 @@ export class AuthController {
     description:
       'Send a password reset link to email. The frontend URL is automatically detected from browser headers (no manual configuration needed).',
   })
-  @ApiResponse({
-    status: 200,
-    description: 'OTP sent successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'OTP sent to your email' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'User not found',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'OTP sent successfully',
+    includeCommonErrors: true,
   })
   async requestPasswordResetOtp(
     @Body() data: RequestPasswordResetOtpDto,
@@ -221,23 +166,14 @@ export class AuthController {
     example: '123456',
     required: true,
   })
-  @ApiResponse({
-    status: 200,
-    description: 'Password reset successfully',
-    schema: {
-      type: 'object',
-      properties: {
-        message: { type: 'string', example: 'Password has been reset successfully' },
-      },
-    },
-  })
-  @ApiResponse({
-    status: 401,
-    description: 'Invalid or expired OTP',
-  })
-  @ApiResponse({
-    status: 400,
-    description: 'Password confirmation does not match',
+  @SmartResponse({
+    success: MessageResponseSchema,
+    successDescription: 'Password reset successfully',
+    errors: [
+      { status: 401, description: 'Invalid or expired OTP' },
+      { status: 400, description: 'Password confirmation does not match' },
+    ],
+    includeCommonErrors: false,
   })
   async resetPasswordWithOtp(@Body() data: ResetPasswordDto, @Query('otp') otp?: string) {
     if (!otp) {
@@ -256,14 +192,20 @@ export class AuthController {
     schema: {
       type: 'object',
       properties: {
-        password: { type: 'string' },
+        password: { type: 'string', description: 'Password to validate' },
       },
+      required: ['password'],
     },
+  })
+  @SmartResponse({
+    success: ValidatePasswordResponseDto,
+    successDescription: 'Password validation result',
+    includeCommonErrors: true,
   })
   async validatePassword(
     @GetCurrentUser() user: TokenPayloadDto,
     @Body('password') password: string,
-  ) {
+  ): Promise<ValidatePasswordResponseDto> {
     return await this.authService.validatePassword(user.email, password)
   }
 
@@ -273,7 +215,8 @@ export class AuthController {
     summary: 'Get current user',
     description: "Get the current authenticated user's information",
   })
-  async getCurrentUser(@GetCurrentUserId() userId: string) {
+  @ApiGetResponse(CurrentUserDto, 'Current user information retrieved successfully')
+  async getCurrentUser(@GetCurrentUserId() userId: string): Promise<CurrentUserDto> {
     const currentUser = await this.authService.getCurrentUser(userId)
     return {
       id: currentUser.id,

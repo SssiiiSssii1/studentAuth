@@ -1,4 +1,6 @@
 export { CreateScheduledSessionDto } from './create-scheduled-session.dto'
 export { ScheduledSessionFilterDto } from './scheduled-session-filter.dto'
+export type { ScheduledSessionResponse } from './scheduled-session-response.dto'
+export { ScheduledSessionResponseSchema } from './scheduled-session-response.schema'
 export { ScheduledSessionSummaryDto, ScheduledSessionDetailDto } from './scheduled-session-summary.dto'
 export { UpdateScheduledSessionDto } from './update-scheduled-session.dto' 
