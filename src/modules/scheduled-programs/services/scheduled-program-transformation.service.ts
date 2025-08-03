@@ -13,32 +13,42 @@ export class ScheduledProgramTransformationService {
    * Transform entity to summary DTO for list views
    */
   transformToSummaryDto(entity: ScheduledProgramEntity): any {
-    // const pricingDetails = this.pricingService.calculatePricingDetails(
-    //   entity.program?.price ? Number(entity.program.price) : 0,
-    //   Number(entity.discount) || 0,
-    // )
+    const pricingDetails = this.pricingService.calculatePricingDetails(
+      entity.program?.price ? Number(entity.program.price) : 0,
+      Number(entity.discount) || 0,
+    )
 
     // Count session statuses
-    // const totalSessions = entity.scheduled_sessions?.length || 0
-    // const scheduledCount =
-    //   entity.scheduled_sessions?.filter(
-    //     s =>
-    //       s.status === ScheduledSessionStatus.SCHEDULED ||
-    //       s.status === ScheduledSessionStatus.ONGOING ||
-    //       s.status === ScheduledSessionStatus.COMPLETED,
-    //   ).length || 0
-    // const notScheduledCount = totalSessions - scheduledCount
+    const totalSessions = entity.scheduled_sessions?.length || 0
+    const scheduledCount =
+      entity.scheduled_sessions?.filter(s => s.is_selected === true).length || 0
+    const notScheduledCount = totalSessions - scheduledCount
 
     return {
       id: entity.id,
       start_date: entity.start_date,
       end_date: entity.end_date,
+      discount: Number(entity.discount) || 0,
       status: entity.status,
+      program: entity.program ? {
+        id: entity.program.id,
+        title: entity.program.title,
+        level: entity.program.level,
+        software: entity.program.software,
+        course_card_photo: entity.program.course_card_photo,
+      } : null,
       instructors:
         entity.instructors?.map(instructor => ({
           id: instructor.id,
           name: instructor.name,
         })) || [],
+      original_price: pricingDetails.originalPrice,
+      discounted_price: pricingDetails.discountedPrice,
+      discount_amount: pricingDetails.discountAmount,
+      has_discount: pricingDetails.hasDiscount,
+      total_sessions: totalSessions,
+      scheduled_sessions_count: scheduledCount,
+      not_scheduled_sessions_count: notScheduledCount,
       created_at: entity.created_at,
       updated_at: entity.updated_at,
     }

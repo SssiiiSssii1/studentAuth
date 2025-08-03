@@ -130,9 +130,20 @@ describe('ScheduledProgramTransformationService', () => {
       expect(result.id).toBe(mockScheduledProgramId)
       expect(result.start_date).toEqual(mockScheduledProgram.start_date)
       expect(result.end_date).toEqual(mockScheduledProgram.end_date)
+      expect(result.discount).toBe(15.5)
       expect(result.status).toBe(ScheduledProgramStatus.ACTIVE)
+      expect(result.program).toBeDefined()
+      expect(result.program.id).toBe(mockProgramId)
+      expect(result.program.title).toBe('Advanced 3D Animation Course')
       expect(result.instructors).toHaveLength(1)
       expect(result.instructors[0].name).toBe('John Doe')
+      expect(result.original_price).toBe(299.99)
+      expect(result.discounted_price).toBe(253.49)
+      expect(result.discount_amount).toBe(46.5)
+      expect(result.has_discount).toBe(true)
+      expect(result.total_sessions).toBe(1)
+      expect(result.scheduled_sessions_count).toBe(1)
+      expect(result.not_scheduled_sessions_count).toBe(0)
       expect(result.created_at).toEqual(mockScheduledProgram.created_at)
       expect(result.updated_at).toEqual(mockScheduledProgram.updated_at)
     })
@@ -159,6 +170,12 @@ describe('ScheduledProgramTransformationService', () => {
       const result = service.transformToSummaryDto(programWithNullInstructors)
 
       expect(result.instructors).toHaveLength(0)
+    })
+
+    it('should call pricing service with correct parameters for summary DTO', () => {
+      service.transformToSummaryDto(mockScheduledProgram)
+
+      expect(mockPricingService.calculatePricingDetails).toHaveBeenCalledWith(299.99, 15.5)
     })
   })
 })
