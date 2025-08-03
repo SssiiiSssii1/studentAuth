@@ -91,7 +91,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     // Validate that required fields are not being removed if program is complete
     if (program.status === ProgramStatus.COMPLETE) {
-      this.validateRequiredFieldsNotRemoved(program, updateData)
+      this.validateRequiredFieldsNotRemoved(updateData)
     }
 
     if (updateData.title && updateData.title !== program.title) {
@@ -130,7 +130,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     const { tag_ids, ...updateData } = updateDto
 
     if (program.status === ProgramStatus.COMPLETE) {
-      this.validateRequiredFieldsNotRemoved(program, updateDto)
+      this.validateRequiredFieldsNotRemoved(updateDto)
     }
 
     // Convert software to lowercase
@@ -183,15 +183,11 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       const isComplete = await this.checkProgramCompleteness(programId)
       const program = await this.findOneBy({ id: programId })
 
-      if (isComplete && program.status === ProgramStatus.INCOMPLETE) {
-        program.status = ProgramStatus.COMPLETE
-        await this.programRepository.save(program)
-      } else if (!isComplete && program.status === ProgramStatus.COMPLETE) {
+      if (!isComplete && program.status === ProgramStatus.COMPLETE) {
         program.status = ProgramStatus.INCOMPLETE
         await this.programRepository.save(program)
       }
     } catch (error: any) {
-      // Don't throw error for auto-status updates
       this.logger.warn(`Failed to update program status for ${programId}: ${error.message}`)
     }
   }
@@ -204,7 +200,6 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     if (!program) return false
 
-    // Check required fields
     const requiredFields = [
       program.title,
       program.description,
@@ -220,7 +215,6 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     if (!hasAllRequiredFields) return false
 
-    // Check if program has at least one session with session materials
     const sessions = await this.sessionRepository.find({
       where: { program: { id: programId } },
       relations: ['session_material'],
@@ -228,11 +222,12 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     if (sessions.length === 0) return false
 
-    const sessionsWithMaterials = sessions.filter(session => session.session_material)
-    return sessionsWithMaterials.length === sessions.length
+    const hasAtLeastOneMaterial = sessions.some(session => !!session.session_material)
+
+    return hasAtLeastOneMaterial
   }
 
-  private validateRequiredFieldsNotRemoved(program: ProgramEntity, updateData: any): void {
+  private validateRequiredFieldsNotRemoved(updateData: any): void {
     const errors: string[] = []
 
     if (updateData.title === '' || updateData.title === null) {
@@ -274,7 +269,6 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
       const errors: string[] = []
 
-      // Check required fields
       if (!program.title) errors.push('Title is required')
       if (!program.description) errors.push('Description is required')
       if (!program.what_course_about) errors.push('Course about field is required')
@@ -282,23 +276,24 @@ export class ProgramService extends AbstractService<ProgramEntity> {
       if (!program.level) errors.push('Level is required')
       if (!program.price) errors.push('Price is required')
 
-      // Check if program has at least one session
       const sessions = await this.sessionRepository.find({
         where: { program: { id: programId } },
-        relations: ['session_material'], // Load session materials with sessions
+        relations: ['session_material'],
       })
 
       if (sessions.length === 0) {
         errors.push('Program must have at least one session')
       } else {
-        // Check if all sessions have session materials (using loaded relation)
-        const sessionsWithMaterials = sessions.filter(session => session.session_material)
-        if (sessionsWithMaterials.length < sessions.length) {
-          errors.push('All sessions must have session materials associated with them')
+        const hasAtLeastOneMaterial = sessions.some(session => !!session.session_material)
+
+        if (!hasAtLeastOneMaterial) {
+          errors.push('At least one session must have materials associated with it')
         }
       }
 
-      throw new BadRequestException(`Program is incomplete: ${errors.join(', ')}`)
+      if (errors.length > 0) {
+        throw new BadRequestException(`Program is incomplete: ${errors.join(', ')}`)
+      }
     }
   }
 
@@ -561,11 +556,9 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     return { affected: totalAffected }
   }
 
-
-
   async deleteFileField(
     programId: string,
-    field: 'course_card_photo' | 'course_details_gif'
+    field: 'course_card_photo' | 'course_details_gif',
   ): Promise<{ success: boolean; message: string }> {
     const program = await this.findOneBy({ id: programId })
 
@@ -577,7 +570,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
     if (!currentFileUrl) {
       return {
         success: true,
-        message: `No ${field} to delete`
+        message: `No ${field} to delete`,
       }
     }
 
@@ -592,8 +585,11 @@ export class ProgramService extends AbstractService<ProgramEntity> {
         where: {
           entity_type: UploadEntityType.PROGRAM,
           entity_id: programId,
-          field: field === 'course_card_photo' ? UploadField.COURSE_CARD_PHOTO : UploadField.COURSE_DETAILS_GIF
-        }
+          field:
+            field === 'course_card_photo'
+              ? UploadField.COURSE_CARD_PHOTO
+              : UploadField.COURSE_DETAILS_GIF,
+        },
       })
 
       if (uploadRecord) {
@@ -612,7 +608,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     return {
       success: true,
-      message: `${field} deleted successfully`
+      message: `${field} deleted successfully`,
     }
   }
 }
