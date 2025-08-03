@@ -1,9 +1,9 @@
 import { AbstractRepository } from "@src/common";
-import { AssignmentEntity } from "../Entites/assignment.enitiy";
+import { AssignmentEntity } from "../entities/assignment.entity";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, Not } from "typeorm";
-import { assignmentDTO } from "../DTOs/assignmnet.dto";
-import { UpdateAssDto } from "../DTOs/updateAssDto";
+import { assignmentDTO } from "../DTOs/assignment.dto";
+import { UpdateAssDto } from "../DTOs/update-assignment.dto";
 
 import { ScheduledProgramRepository } from "@src/modules/scheduled-programs/repositories/scheduled-program.repository";
 import { InstructorRepository } from "@src/modules/instructors/repositories/instructor.repository";

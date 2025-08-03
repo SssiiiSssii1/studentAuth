@@ -2,7 +2,7 @@ import { AbstractEntity } from "@src/common";
 import { GradesEntity } from "@src/modules/Grades/Entities/grades.entity";
 import { InstructorEntity } from "@src/modules/instructors/entities/instructor.entity";
 import { ScheduledProgramEntity } from "@src/modules/scheduled-programs/entities/scheduled-program.entity";
-import { AssignmentSubmissionEntity } from "@src/modules/Assgnminet_submossionn/entities/assignment-submission.entity";
+import { AssignmentSubmissionEntity } from "@src/modules/assignment-submissions/entities/assignment-submission.entity";
 import { Column, Entity, JoinColumn, ManyToOne, OneToMany, RelationId } from "typeorm";
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 

@@ -5,7 +5,7 @@ import { ScheduledProgramStatus } from '../../../common/enums/scheduled-program-
 import { InstructorEntity } from '../../instructors/entities/instructor.entity'
 import { ProgramEntity } from '../../programs/entities/program.entity'
 import { ScheduledSessionEntity } from '../../scheduled-sessions/entities/scheduled-session.entity'
-import { AssignmentEntity } from '@src/modules/Assignmnets/Entites/assignment.enitiy'
+import { AssignmentEntity } from '@src/modules/assignments/entities/assignment.entity'
 import { StudentEntity } from '@src/modules/students/entities/student.entity'
 
 @Entity('scheduled_programs')

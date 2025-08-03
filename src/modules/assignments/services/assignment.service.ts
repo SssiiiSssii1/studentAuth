@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AssignmentRepo } from "../Repositories/assignment.repo";
 import { AbstractService } from "@src/common";
-import { AssignmentEntity } from "../Entites/assignment.enitiy";
-import { assignmentDTO } from "../DTOs/assignmnet.dto";
-import { UpdateAssDto } from "../DTOs/updateAssDto";
+import { AssignmentEntity } from "../entities/assignment.entity";
+import { assignmentDTO } from "../DTOs/assignment.dto";
+import { UpdateAssDto } from "../DTOs/update-assignment.dto";
 
 @Injectable()
 export class AssignmentService extends AbstractService<AssignmentEntity> {

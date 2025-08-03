@@ -1,8 +1,8 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AssignmentEntity } from './Entites/assignment.enitiy';
-import { AssignmentService } from './services/Assignment.service';
-import { AssignmentController } from './controllers/Assignmnet.controller';
+import { AssignmentEntity } from './entities/assignment.entity';
+import { AssignmentService } from './services/assignment.service';
+import { AssignmentController } from './controllers/assignment.controller';
 import { AssignmentRepo } from './Repositories/assignment.repo';
 import { ScheduledProgramsModule } from '../scheduled-programs/scheduled-programs.module';
 import { InstructorsModule } from '../instructors/instructors.module';

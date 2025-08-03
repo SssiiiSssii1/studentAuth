@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { Column, Entity, OneToMany } from 'typeorm'
 import { AbstractEntity } from '../../../common/abstract/abstract-entity'
-import { AssignmentEntity } from '@src/modules/Assignmnets/Entites/assignment.enitiy'
+import { AssignmentEntity } from '@src/modules/assignments/entities/assignment.entity'
 import { GradesEntity } from '@src/modules/Grades/Entities/grades.entity'
 
 @Entity('instructors')

@@ -4,7 +4,7 @@ import { AbstractRepository } from '../../../common/abstract/abstract-repository
 import { AssignmentSubmissionEntity } from '../entities/assignment-submission.entity'
 import { CreateAssignmentSubmissionDto } from '../dtos/assignment-submission.dto'
 import { StudentRepository } from '@src/modules/students/repositories/student.repository'
-import { AssignmentRepo } from '@src/modules/Assignmnets/Repositories/assignment.repo'
+import { AssignmentRepo } from '@src/modules/assignments/Repositories/assignment.repo'
 import { GradesEntity } from '@src/modules/Grades/Entities/grades.entity'
 
 

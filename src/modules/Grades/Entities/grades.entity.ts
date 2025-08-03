@@ -1,5 +1,5 @@
 import { AbstractEntity } from "@src/common";
-import { AssignmentEntity } from "@src/modules/Assignmnets/Entites/assignment.enitiy";
+import { AssignmentEntity } from "@src/modules/assignments/entities/assignment.entity";
 import { InstructorEntity } from "@src/modules/instructors/entities/instructor.entity";
 import { StudentEntity } from "@src/modules/students/entities/student.entity";
 import { Column, Entity, JoinColumn, ManyToOne, RelationId } from "typeorm";

@@ -1,8 +1,8 @@
 import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Put } from "@nestjs/common";
-import { AssignmentService } from "../services/Assignment.service";
-import { assignmentDTO } from "../DTOs/assignmnet.dto";
+import { AssignmentService } from "../services/assignment.service";
+import { assignmentDTO } from "../DTOs/assignment.dto";
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiBody } from "@nestjs/swagger";
-import { UpdateAssDto } from "../DTOs/updateAssDto";
+import { UpdateAssDto } from "../DTOs/update-assignment.dto";
 
 @ApiTags('Assignments')
 @Controller('assignments')

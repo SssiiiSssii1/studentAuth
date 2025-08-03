@@ -3,8 +3,8 @@ import { GradesEntity } from "../Entities/grades.entity";
 import { DataSource } from "typeorm";
 import { GradesDTO } from "../DTOs/grades.dto";
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { AssignmentSubmissionRepository } from "@src/modules/Assgnminet_submossionn/repositories/assignment-submission.repository";
-import { AssignmentRepo } from "@src/modules/Assignmnets/Repositories/assignment.repo";
+import { AssignmentSubmissionRepository } from "@src/modules/assignment-submissions/repositories/assignment-submission.repository";
+import { AssignmentRepo } from "@src/modules/assignments/Repositories/assignment.repo";
 
 @Injectable()
 export class GradesRepo extends AbstractRepository<GradesEntity> {
