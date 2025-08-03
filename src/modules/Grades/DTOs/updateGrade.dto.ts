@@ -1,16 +1,18 @@
-import { IsNotEmpty, IsNumber, IsString, IsUUID } from "class-validator";
+import { IsNotEmpty, IsNumber, IsString, IsUUID, Min, Max } from "class-validator";
 import { ApiProperty } from '@nestjs/swagger';
 
 export class UpdateGradeDTO {
     @ApiProperty({
-        example: 92,
-        description: 'Updated grade percentage (0-100)',
+        example: 85,
+        description: 'Grade percentage (0-100)',
         minimum: 0,
         maximum: 100,
         type: 'integer'
     })
     @IsNotEmpty()
     @IsNumber({ maxDecimalPlaces: 0 })
+    @Min(0)
+    @Max(100)
     gradePercentage: number;
 
     @ApiProperty({

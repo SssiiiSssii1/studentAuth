@@ -2,7 +2,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Column, Entity, ManyToMany, JoinTable, OneToMany } from 'typeorm'
 import { AbstractEntity } from '../../../common/abstract/abstract-entity'
 import { GradesEntity } from '@src/modules/Grades/Entities/grades.entity'
-import { AssignmentSubmissionEntity } from '@src/modules/ass_sub/entities/assignment-submission.entity'
+import { AssignmentSubmissionEntity } from '@src/modules/Assgnminet_submossionn/entities/assignment-submission.entity'
 import { ScheduledProgramEntity } from '@src/modules/scheduled-programs/entities/scheduled-program.entity'
 
 @Entity('students')
@@ -107,6 +107,6 @@ export class StudentEntity extends AbstractEntity {
     @OneToMany(() => AssignmentSubmissionEntity, submission => submission.student)
     submissions: AssignmentSubmissionEntity[]
 
- 
+
 
 } 

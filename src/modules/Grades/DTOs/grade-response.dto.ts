@@ -1,5 +1,7 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
+import { IsNumber, Min, Max, IsNotEmpty } from 'class-validator';
 
+@ApiTags('Grades')
 export class GradeResponseDto {
     @ApiProperty({
         example: 'grade-uuid-123',
@@ -9,8 +11,15 @@ export class GradeResponseDto {
 
     @ApiProperty({
         example: 85,
-        description: 'Grade percentage (0-100)'
+        description: 'Grade percentage (0-100)',
+        minimum: 0,
+        maximum: 100,
+        type: 'integer'
     })
+    @IsNotEmpty()
+    @IsNumber({ maxDecimalPlaces: 0 })
+    @Min(0)
+    @Max(100)
     gradePercentage: number;
 
     @ApiPropertyOptional({

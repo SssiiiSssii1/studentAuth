@@ -3,20 +3,24 @@ import { DataSource } from 'typeorm'
 import { AbstractRepository } from '../../../common/abstract/abstract-repository'
 import { AssignmentSubmissionEntity } from '../entities/assignment-submission.entity'
 import { CreateAssignmentSubmissionDto } from '../dtos/assignment-submission.dto'
-import { StudentEntity } from '@src/modules/students/entities/student.entity'
-import { AssignmentEntity } from '@src/modules/Assignmnets/Entites/assignment.enitiy'
+import { StudentRepository } from '@src/modules/students/repositories/student.repository'
+import { AssignmentRepo } from '@src/modules/Assignmnets/Repositories/assignment.repo'
 import { GradesEntity } from '@src/modules/Grades/Entities/grades.entity'
 
 
 @Injectable()
 export class AssignmentSubmissionRepository extends AbstractRepository<AssignmentSubmissionEntity> {
-    constructor(private dataSource: DataSource) {
+    constructor(
+        private dataSource: DataSource,
+        private studentRepository: StudentRepository,
+        private assignmentRepository: AssignmentRepo
+    ) {
         super(AssignmentSubmissionEntity, dataSource.createEntityManager())
     }
 
     async createSubmission(submission: CreateAssignmentSubmissionDto): Promise<AssignmentSubmissionEntity> {
-        const assignment = await this.dataSource.getRepository(AssignmentEntity).findOneBy({ id: submission.assignment_id });
-        const student = await this.dataSource.getRepository(StudentEntity).findOneBy({ id: submission.student_id });
+        const assignment = await this.assignmentRepository.findOneBy({ id: submission.assignment_id });
+        const student = await this.studentRepository.findOneBy({ id: submission.student_id });
 
         if (!assignment) throw new NotFoundException({ message: 'Assignment not found' });
         if (!student) throw new NotFoundException({ message: 'Student not found' });
@@ -33,12 +37,14 @@ export class AssignmentSubmissionRepository extends AbstractRepository<Assignmen
         });
 
         if (existingSubmission) {
-            const grade = await this.dataSource.getRepository(GradesEntity).findOne({
-                where: {
-                    assignment: { id: submission.assignment_id },
-                    student: { id: submission.student_id },
-                },
-            });
+            const grade = await this.dataSource
+                .getRepository(GradesEntity)
+                .findOne({
+                    where: {
+                        assignment: { id: submission.assignment_id },
+                        student: { id: submission.student_id },
+                    },
+                });
 
             if (!grade) {
                 throw new ConflictException('Submission already exists and not graded yet');
@@ -61,50 +67,6 @@ export class AssignmentSubmissionRepository extends AbstractRepository<Assignmen
         return await this.save(newSubmission);
     }
 
-    async findAllSubmissions(): Promise<AssignmentSubmissionEntity[]> {
-        return await this.find({
-            select: {
-                assignment: {
-                    id: true
-                },
-                student: {
-                    id: true
-                }
-            },
-            relations: ['assignment', 'student']
-        })
-    }
-
-    async findSubmissionById(id: string): Promise<AssignmentSubmissionEntity | null> {
-        return await this.findOne({
-            where: { id },
-            relations: ['assignment', 'student']
-        })
-    }
-
-    async findSubmissionsByAssignment(assignmentId: string): Promise<AssignmentSubmissionEntity[]> {
-        return await this.find({
-            where: { assignment_id: assignmentId },
-            relations: ['assignment', 'student']
-        })
-    }
-
-    async findSubmissionsByStudent(studentId: string): Promise<AssignmentSubmissionEntity[]> {
-        return await this.find({
-            where: { student_id: studentId },
-            relations: ['assignment', 'student']
-        })
-    }
-
-    async findSubmissionByAssignmentAndStudent(assignmentId: string, studentId: string): Promise<AssignmentSubmissionEntity | null> {
-        return await this.findOne({
-            where: {
-                assignment_id: assignmentId,
-                student_id: studentId
-            },
-            relations: ['assignment', 'student']
-        })
-    }
 
     async viewSubmissionsByAssignment(assignmentId: string): Promise<any[]> {
         const submissions = await this.find({
@@ -144,26 +106,20 @@ export class AssignmentSubmissionRepository extends AbstractRepository<Assignmen
         return gradedSubmissions;
     }
 
-    async deleteSubmission(id: string): Promise<void> {
-        const submission = await this.findSubmissionById(id);
-        if (!submission) {
-            throw new NotFoundException('Submission not found');
-        }
+    async isSubmissionGraded(assignmentId: string, studentId: string): Promise<boolean> {
+        const grade = await this.dataSource
+            .getRepository(GradesEntity)
+            .findOne({
+                where: {
+                    assignment: { id: assignmentId },
+                    student: { id: studentId },
+                },
+            });
 
-        // Check if submission is already graded
-        const grade = await this.dataSource.getRepository(GradesEntity).findOne({
-            where: {
-                assignment: { id: submission.assignment_id },
-                student: { id: submission.student_id },
-            },
-        });
-
-        if (grade) {
-            throw new ConflictException('Cannot delete graded submission');
-        }
-
-        await this.remove(submission);
+        return !!grade;
     }
+
+
 
 
 

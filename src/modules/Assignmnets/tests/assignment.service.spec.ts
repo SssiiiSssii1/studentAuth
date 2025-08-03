@@ -1,184 +1,214 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
-import { AssignmentService } from '../services/Assignment.service';
-import { AssignmentRepo } from '../Repositories/assignment.repo';
-import { AssignmentEntity } from '../Entites/assignment.enitiy';
-import { assignmentDTO } from '../DTOs/assignmnet.dto';
-import { UpdateAssDto } from '../DTOs/updateAssDto';
+import { Test, TestingModule } from '@nestjs/testing'
+import { NotFoundException } from '@nestjs/common'
+import { v7 as uuidv7 } from 'uuid'
+import { AssignmentService } from '../services/Assignment.service'
+import { AssignmentRepo } from '../Repositories/assignment.repo'
+import { assignmentDTO } from '../DTOs/assignmnet.dto'
+import { UpdateAssDto } from '../DTOs/updateAssDto'
+import { AssignmentEntity } from '../Entites/assignment.enitiy'
 
 describe('AssignmentService', () => {
-    let service: AssignmentService;
-    let repository: jest.Mocked<AssignmentRepo>;
+  let service: AssignmentService
+  let mockRepository: any
 
-    const mockAssignmentEntity: AssignmentEntity = {
-        id: '123e4567-e89b-12d3-a456-426614174000',
-        title: 'test assignment',
-        requirements: 'Test requirements',
-        startDate: new Date('2024-01-01'),
-        endDate: new Date('2024-01-15'),
-        scheduledProgramId: 'program-123',
-        createdById: 'instructor-123',
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        scheduledProgram: null,
-        createdBy: null,
-        submissions: [],
-        grades: []
-    };
+  const mockAssignmentId = uuidv7()
+  const mockInstructorId = uuidv7()
+  const mockScheduledProgramId = uuidv7()
 
-    const mockCreateAssignmentDto: assignmentDTO = {
-        title: 'Test Assignment',
-        requirements: 'Test requirements',
-        startDate: new Date('2024-01-01'),
-        endDate: new Date('2024-01-15'),
-        scheduledProgramId: 'program-123',
-        createdById: 'instructor-123'
-    };
+  const mockAssignmentEntity: AssignmentEntity = {
+    id: mockAssignmentId,
+    title: 'final project assignment',
+    requirements: 'Must include user authentication, database integration, and responsive design',
+    endDate: new Date('2024-01-15T23:59:59.000Z'),
+    startDate: new Date('2024-01-01T00:00:00.000Z'),
+    scheduledProgramId: mockScheduledProgramId,
+    createdById: mockInstructorId,
+    created_at: new Date(),
+    updated_at: new Date(),
+    scheduledProgram: {} as any,
+    createdBy: {} as any,
+    grades: [],
+    submissions: [],
+  }
 
-    const mockUpdateAssignmentDto: UpdateAssDto = {
+  beforeEach(async () => {
+    mockRepository = {
+      createAssignment: jest.fn(),
+      updateAssignment: jest.fn(),
+      find: jest.fn(),
+      findOne: jest.fn(),
+      findOneBy: jest.fn(),
+      delete: jest.fn(),
+      save: jest.fn(),
+      create: jest.fn(),
+      update: jest.fn(),
+    }
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        AssignmentService,
+        {
+          provide: AssignmentRepo,
+          useValue: mockRepository,
+        },
+      ],
+    }).compile()
+
+    service = module.get<AssignmentService>(AssignmentService)
+  })
+
+  afterEach(() => {
+    jest.clearAllMocks()
+  })
+
+  describe('addAssignment', () => {
+    it('should create an assignment successfully', async () => {
+      const createDto: assignmentDTO = {
+        title: 'Final Project Assignment',
+        requirements: 'Must include user authentication, database integration, and responsive design',
+        scheduledProgramId: mockScheduledProgramId,
+        endDate: new Date('2024-01-15T23:59:59.000Z'),
+        startDate: new Date('2024-01-01T00:00:00.000Z'),
+        createdById: mockInstructorId,
+      }
+
+      mockRepository.createAssignment.mockResolvedValue(mockAssignmentEntity)
+
+      const result = await service.addAssignment(createDto)
+
+      expect(mockRepository.createAssignment).toHaveBeenCalledWith(createDto)
+      expect(result).toEqual(mockAssignmentEntity)
+    })
+  })
+
+  describe('editAssignment', () => {
+    it('should update an assignment successfully', async () => {
+      const updateDto: UpdateAssDto = {
+        title: 'Updated Final Project Assignment',
+        requirements: 'Updated requirements for the assignment',
+        endDate: new Date('2024-01-20T23:59:59.000Z'),
+        startDate: new Date('2024-01-05T00:00:00.000Z'),
+      }
+
+      const updatedAssignment = {
+        ...mockAssignmentEntity,
+        title: 'updated final project assignment',
+        requirements: 'Updated requirements for the assignment',
+        endDate: new Date('2024-01-20T23:59:59.000Z'),
+        startDate: new Date('2024-01-05T00:00:00.000Z'),
+      }
+
+      mockRepository.updateAssignment.mockResolvedValue(updatedAssignment)
+
+      const result = await service.editAssignment(mockAssignmentId, updateDto)
+
+      expect(mockRepository.updateAssignment).toHaveBeenCalledWith(mockAssignmentId, updateDto)
+      expect(result).toEqual(updatedAssignment)
+    })
+
+    it('should return null when assignment not found for update', async () => {
+      const updateDto: UpdateAssDto = {
         title: 'Updated Assignment',
-        requirements: 'Updated requirements'
-    };
+      }
 
-    beforeEach(async () => {
-        const mockRepo = {
-            createAssignment: jest.fn(),
-            updateAssignment: jest.fn(),
-            deleteAssignment: jest.fn(),
-            findAll: jest.fn(),
-            findAssignmentById: jest.fn(),
-            findAssignmentsByScheduledProgram: jest.fn(),
-        };
+      mockRepository.updateAssignment.mockResolvedValue(null)
 
-        const module: TestingModule = await Test.createTestingModule({
-            providers: [
-                AssignmentService,
-                {
-                    provide: AssignmentRepo,
-                    useValue: mockRepo,
-                },
-            ],
-        }).compile();
+      const result = await service.editAssignment(mockAssignmentId, updateDto)
 
-        service = module.get<AssignmentService>(AssignmentService);
-        repository = module.get(AssignmentRepo);
-    });
+      expect(result).toBeNull()
+    })
+  })
 
-    it('should be defined', () => {
-        expect(service).toBeDefined();
-    });
+  describe('deleteAssignment', () => {
+    it('should delete an assignment successfully', async () => {
+      mockRepository.findOneBy.mockResolvedValue(mockAssignmentEntity)
+      mockRepository.delete.mockResolvedValue({ affected: 1 })
 
-    describe('addAssignment', () => {
-        it('should create and return a new assignment', async () => {
-            repository.createAssignment.mockResolvedValue(mockAssignmentEntity);
+      await service.deleteAssignment(mockAssignmentId)
 
-            const result = await service.addAssignment(mockCreateAssignmentDto);
+      expect(mockRepository.findOneBy).toHaveBeenCalledWith({ id: mockAssignmentId })
+      expect(mockRepository.delete).toHaveBeenCalledWith(mockAssignmentId)
+    })
 
-            expect(repository.createAssignment).toHaveBeenCalledWith(mockCreateAssignmentDto);
-            expect(result).toEqual(mockAssignmentEntity);
-        });
+    it('should throw NotFoundException when assignment not found for deletion', async () => {
+      mockRepository.findOneBy.mockResolvedValue(null)
 
-        it('should throw an error if repository fails', async () => {
-            const error = new Error('Database error');
-            repository.createAssignment.mockRejectedValue(error);
+      await expect(service.deleteAssignment(mockAssignmentId)).rejects.toThrow(
+        'entity_not_found'
+      )
 
-            await expect(service.addAssignment(mockCreateAssignmentDto)).rejects.toThrow(error);
-        });
-    });
+      expect(mockRepository.delete).not.toHaveBeenCalled()
+    })
+  })
 
-    describe('editAssignment', () => {
-        it('should update and return the assignment', async () => {
-            const updatedAssignment = { ...mockAssignmentEntity, ...mockUpdateAssignmentDto };
-            repository.updateAssignment.mockResolvedValue(updatedAssignment);
+  describe('findAllAssignments', () => {
+    it('should return all assignments with relations', async () => {
+      const mockAssignments = [mockAssignmentEntity]
+      mockRepository.find.mockResolvedValue(mockAssignments)
 
-            const result = await service.editAssignment(mockAssignmentEntity.id, mockUpdateAssignmentDto);
+      const result = await service.findAllAssignments()
 
-            expect(repository.updateAssignment).toHaveBeenCalledWith(mockAssignmentEntity.id, mockUpdateAssignmentDto);
-            expect(result).toEqual(updatedAssignment);
-        });
+      expect(mockRepository.find).toHaveBeenCalledWith({
+        relations: {
+          scheduledProgram: true,
+          createdBy: true,
+        },
+      })
+      expect(result).toEqual(mockAssignments)
+    })
+  })
 
-        it('should return null if assignment is not found', async () => {
-            repository.updateAssignment.mockResolvedValue(null);
+  describe('findAssignmentById', () => {
+    it('should find assignment by id', async () => {
+      mockRepository.findOne.mockResolvedValue(mockAssignmentEntity)
 
-            const result = await service.editAssignment('non-existent-id', mockUpdateAssignmentDto);
+      const result = await service.findAssignmentById(mockAssignmentId)
 
-            expect(result).toBeNull();
-        });
-    });
+      expect(mockRepository.findOne).toHaveBeenCalledWith({
+        where: { id: mockAssignmentId },
+        relations: {
+          scheduledProgram: true,
+          createdBy: true,
+        },
+      })
+      expect(result).toEqual(mockAssignmentEntity)
+    })
 
-    describe('deleteAssignment', () => {
-        it('should delete assignment successfully', async () => {
-            repository.deleteAssignment.mockResolvedValue(undefined);
+    it('should throw NotFoundException when assignment not found', async () => {
+      mockRepository.findOne.mockResolvedValue(null)
 
-            await service.deleteAssignment(mockAssignmentEntity.id);
+      await expect(service.findAssignmentById(mockAssignmentId)).rejects.toThrow(
+        'Assignment not found'
+      )
+    })
+  })
 
-            expect(repository.deleteAssignment).toHaveBeenCalledWith(mockAssignmentEntity.id);
-        });
+  describe('findAssignmentsByScheduledProgram', () => {
+    it('should find assignments by scheduled program id', async () => {
+      const mockAssignments = [mockAssignmentEntity]
+      mockRepository.find.mockResolvedValue(mockAssignments)
 
-        it('should propagate errors from repository', async () => {
-            const error = new Error('Delete failed');
-            repository.deleteAssignment.mockRejectedValue(error);
+      const result = await service.findAssignmentsByScheduledProgram(mockScheduledProgramId)
 
-            await expect(service.deleteAssignment(mockAssignmentEntity.id)).rejects.toThrow(error);
-        });
-    });
+      expect(mockRepository.find).toHaveBeenCalledWith({
+        where: { scheduledProgramId: mockScheduledProgramId },
+        relations: {
+          scheduledProgram: true,
+          createdBy: true,
+        },
+        order: {
+          startDate: 'ASC',
+        },
+      })
+      expect(result).toEqual(mockAssignments)
+    })
 
-    describe('findAllAssignments', () => {
-        it('should return all assignments', async () => {
-            const assignments = [mockAssignmentEntity];
-            repository.findAll.mockResolvedValue(assignments);
+    it('should return empty array when no assignments found for scheduled program', async () => {
+      mockRepository.find.mockResolvedValue([])
 
-            const result = await service.findAllAssignments();
+      const result = await service.findAssignmentsByScheduledProgram(mockScheduledProgramId)
 
-            expect(repository.findAll).toHaveBeenCalled();
-            expect(result).toEqual(assignments);
-        });
-
-        it('should return empty array when no assignments exist', async () => {
-            repository.findAll.mockResolvedValue([]);
-
-            const result = await service.findAllAssignments();
-
-            expect(result).toEqual([]);
-        });
-    });
-
-    describe('findAssignmentById', () => {
-        it('should return assignment when found', async () => {
-            repository.findAssignmentById.mockResolvedValue(mockAssignmentEntity);
-
-            const result = await service.findAssignmentById(mockAssignmentEntity.id);
-
-            expect(repository.findAssignmentById).toHaveBeenCalledWith(mockAssignmentEntity.id);
-            expect(result).toEqual(mockAssignmentEntity);
-        });
-
-        it('should throw NotFoundException when assignment is not found', async () => {
-            repository.findAssignmentById.mockResolvedValue(null);
-
-            await expect(service.findAssignmentById('non-existent-id')).rejects.toThrow(
-                new NotFoundException({ message: 'Assignment not found' })
-            );
-        });
-    });
-
-    describe('findAssignmentsByScheduledProgram', () => {
-        it('should return assignments for a scheduled program', async () => {
-            const assignments = [mockAssignmentEntity];
-            repository.findAssignmentsByScheduledProgram.mockResolvedValue(assignments);
-
-            const result = await service.findAssignmentsByScheduledProgram('program-123');
-
-            expect(repository.findAssignmentsByScheduledProgram).toHaveBeenCalledWith('program-123');
-            expect(result).toEqual(assignments);
-        });
-
-        it('should return empty array when no assignments exist for scheduled program', async () => {
-            repository.findAssignmentsByScheduledProgram.mockResolvedValue([]);
-
-            const result = await service.findAssignmentsByScheduledProgram('program-123');
-
-            expect(result).toEqual([]);
-        });
-    });
-});
+      expect(result).toEqual([])
+    })
+  })
+})

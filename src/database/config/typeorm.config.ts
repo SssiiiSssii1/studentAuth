@@ -14,7 +14,7 @@ import { ScheduledProgramEntity } from '@modules/scheduled-programs/entities/sch
 import { ProgramEntity } from '@modules/programs/entities/program.entity'
 import { InstructorEntity } from '@modules/instructors/entities/instructor.entity'
 import { GradesEntity } from '@modules/Grades/Entities/grades.entity'
-import { AssignmentSubmissionEntity } from '@modules/ass_sub/entities/assignment-submission.entity'
+import { AssignmentSubmissionEntity } from '@modules/Assgnminet_submossionn/entities/assignment-submission.entity'
 import { AnnouncementEntity } from '@modules/announcements/entities/announcement.entity'
 import { AssignmentEntity } from '@modules/Assignmnets/Entites/assignment.enitiy'
 

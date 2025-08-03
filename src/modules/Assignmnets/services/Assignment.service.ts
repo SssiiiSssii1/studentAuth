@@ -20,16 +20,33 @@ export class AssignmentService extends AbstractService<AssignmentEntity> {
     }
 
     async deleteAssignment(id: string): Promise<void> {
-        await this.assignmentRepo.deleteAssignment(id);
+        const assignment = await this.findOneBy({ id });
+
+        if (!assignment) {
+            throw new NotFoundException({ message: 'Assignment not found' });
+        }
+
+        await this.assignmentRepo.delete(id);
     }
 
     async findAllAssignments(): Promise<AssignmentEntity[]> {
-        const assignments = await this.assignmentRepo.findAll();
-        return assignments;
+        return await this.assignmentRepo.find({
+            relations: {
+                scheduledProgram: true,
+                createdBy: true
+            }
+        });
     }
 
     async findAssignmentById(id: string): Promise<AssignmentEntity | null> {
-        const assignment = await this.assignmentRepo.findAssignmentById(id);
+        const assignment = await this.assignmentRepo.findOne({
+            where: { id },
+            relations: {
+                scheduledProgram: true,
+                createdBy: true
+            }
+        });
+
         if (!assignment) {
             throw new NotFoundException({ message: 'Assignment not found' });
         }
@@ -37,7 +54,16 @@ export class AssignmentService extends AbstractService<AssignmentEntity> {
     }
 
     async findAssignmentsByScheduledProgram(scheduledProgramId: string): Promise<AssignmentEntity[]> {
-        const assignments = await this.assignmentRepo.findAssignmentsByScheduledProgram(scheduledProgramId);
-        return assignments;
+        return await this.assignmentRepo.find({
+            where: { scheduledProgramId },
+            relations: {
+                scheduledProgram: true,
+                createdBy: true
+            },
+            order: {
+                startDate: 'ASC'
+            }
+        });
+
     }
 }
