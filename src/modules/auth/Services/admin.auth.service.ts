@@ -50,9 +50,9 @@ export class AuthService {
         }
 
         const accessToken = this.generateUserToken(target)
-        const refreshToken = this.generateUserRefreshToken(target)
+        const refreshTokenEntity = await this.refreshTokenS.createRefreshToken(target)
 
-        this.setTokenCookies(res, accessToken, refreshToken)
+        this.setTokenCookies(res, accessToken, refreshTokenEntity.token)
 
         return {
             user: {
