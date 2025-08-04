@@ -1,10 +1,11 @@
 import { ApiProperty } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsDate, IsEnum, IsOptional, IsUUID } from 'class-validator'
+import { IsDate, IsEnum, IsOptional, IsString, IsUUID } from 'class-validator'
 import {
   Between,
   FindManyOptions,
   LessThanOrEqual,
+  Like,
   MoreThanOrEqual,
 } from 'typeorm'
 import { AbstractFilter } from '../../../common/abstract/abstract.filter'
@@ -73,6 +74,14 @@ export class ScheduledProgramFilterDto extends AbstractFilter<ScheduledProgramEn
   @IsDate()
   end_date_to?: Date
 
+  @ApiProperty({
+    description: 'Search in program title',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  program_title_search?: string
+
   constructor(partial: Partial<ScheduledProgramFilterDto>) {
     super(partial)
     Object.assign(this, partial)
@@ -116,6 +125,10 @@ export class ScheduledProgramFilterDto extends AbstractFilter<ScheduledProgramEn
       where = { ...where, end_date: MoreThanOrEqual(this.end_date_from) }
     } else if (this.end_date_to !== undefined) {
       where = { ...where, end_date: LessThanOrEqual(this.end_date_to) }
+    }
+
+    if (this.program_title_search) {
+      where = { ...where, program: { title: Like(`%${this.program_title_search}%`) } }
     }
 
     return where
