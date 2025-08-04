@@ -68,9 +68,11 @@ async function bootstrap() {
   // fastifyInstance.register(contentParser)
 
   app.enableCors({
-    credentials: true,
     origin: configService.getAllowedOrigins(),
-  })
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+  });
+
 
   // Setup Swagger documentation (only in dev mode)
   if (configService.isDev()) {
