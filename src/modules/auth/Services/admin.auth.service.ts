@@ -203,12 +203,12 @@ export class AuthService {
 
         res.setCookie('accessToken', accessToken, {
             ...cookieOptions,
-            maxAge: 15 * 60 * 1000, // 15 minutes
+            maxAge: this.configService.getAccessTokenExpiryMs(),
         })
 
         res.setCookie('refreshToken', refreshToken, {
             ...cookieOptions,
-            maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
+            maxAge: this.configService.getRefreshTokenExpiryMs(),
         })
     }
 

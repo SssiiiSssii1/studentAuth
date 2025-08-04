@@ -1,4 +1,5 @@
 import { Role } from '@common/enums'
+import { CustomConfigService } from '@common/config/config.service'
 import { JwtService } from '@common/services/jwt.service'
 import { TokenType, UserType } from '@common/types/token.type'
 import { AdminEntity } from '@modules/admin/entities/admin.entity'
@@ -13,6 +14,7 @@ describe('RefreshTokenService', () => {
   let service: RefreshTokenService
   let mockRefreshTokenRepo: any
   let mockJwtService: any
+  let mockConfigService: any
 
   const mockAdminId = uuidv7()
   const mockTokenId = uuidv7()
@@ -70,6 +72,10 @@ describe('RefreshTokenService', () => {
       generateToken: jest.fn(),
     }
 
+    mockConfigService = {
+      getRefreshTokenExpiryMs: jest.fn().mockReturnValue(7 * 24 * 60 * 60 * 1000), // 7 days
+    }
+
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         RefreshTokenService,
@@ -80,6 +86,10 @@ describe('RefreshTokenService', () => {
         {
           provide: JwtService,
           useValue: mockJwtService,
+        },
+        {
+          provide: CustomConfigService,
+          useValue: mockConfigService,
         },
       ],
     }).compile()

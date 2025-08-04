@@ -243,4 +243,27 @@ export class CustomConfigService {
     if (!origins) return undefined;
     return origins.split(',');
   }
+
+  getAccessTokenExpiryMs(): number {
+    const expiresIn = this.getJwtExpiresIn();
+    return this.convertExpiryToMs(expiresIn);
+  }
+
+  getRefreshTokenExpiryMs(): number {
+    const expiresIn = this.getRefreshExpiresIn();
+    return this.convertExpiryToMs(expiresIn);
+  }
+
+  private convertExpiryToMs(expiry: string): number {
+    const unit = expiry.slice(-1);
+    const value = parseInt(expiry.slice(0, -1));
+
+    switch (unit) {
+      case 's': return value * 1000;
+      case 'm': return value * 60 * 1000;
+      case 'h': return value * 60 * 60 * 1000;
+      case 'd': return value * 24 * 60 * 60 * 1000;
+      default: throw new Error(`Invalid expiry format: ${expiry}. Use formats like '15m', '1h', '7d'`);
+    }
+  }
 }

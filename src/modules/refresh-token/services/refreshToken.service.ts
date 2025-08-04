@@ -1,6 +1,7 @@
 import { Injectable, UnauthorizedException } from '@nestjs/common'
 import * as crypto from 'crypto'
 import { AbstractService } from '@common/abstract/abstract.service'
+import { CustomConfigService } from '@common/config/config.service'
 import { JwtService } from '@common/services/jwt.service'
 import { TokenType, UserType } from '@common/types/token.type'
 import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
@@ -12,14 +13,14 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
     constructor(
         private readonly refreshTokenRepo: RefreshTokenRepo,
         private jwtService: JwtService,
+        private readonly configService: CustomConfigService,
     ) {
         super(refreshTokenRepo)
     }
 
     async createRefreshToken(admin: AdminEntity): Promise<RefreshTokenEntity> {
         const token = crypto.randomBytes(64).toString('hex')
-        const expires = new Date()
-        expires.setDate(expires.getDate() + 7) // 7 days
+        const expires = new Date(Date.now() + this.configService.getRefreshTokenExpiryMs())
 
         return await this.refreshTokenRepo.createRefreshToken(token, expires, admin)
     }

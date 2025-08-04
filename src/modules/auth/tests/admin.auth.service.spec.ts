@@ -59,6 +59,7 @@ describe('AuthService', () => {
 
     mockRefreshTokenService = {
       refreshAccessToken: jest.fn(),
+      createRefreshToken: jest.fn(),
     }
 
     mockJwtService = {
@@ -79,6 +80,9 @@ describe('AuthService', () => {
     mockConfigService = {
       get: jest.fn(),
       getCookiesDomain: jest.fn().mockReturnValue('test-domain.com'),
+      isDev: jest.fn().mockReturnValue(true),
+      getAccessTokenExpiryMs: jest.fn().mockReturnValue(15 * 60 * 1000), // 15 minutes
+      getRefreshTokenExpiryMs: jest.fn().mockReturnValue(7 * 24 * 60 * 60 * 1000), // 7 days
     }
 
     mockResponse = {
@@ -133,10 +137,8 @@ describe('AuthService', () => {
       mockAdminService.findOneBy.mockResolvedValue(mockAdminEntity)
       mockHashService.compare.mockResolvedValue(true)
       mockJwtService.generateTokenPayload.mockReturnValue({ sub: mockAdminId })
-      mockJwtService.generateToken
-        .mockReturnValueOnce(mockAccessToken)
-        .mockReturnValueOnce(mockRefreshToken)
-      mockConfigService.get.mockReturnValue('development')
+      mockJwtService.generateToken.mockReturnValue(mockAccessToken)
+      mockRefreshTokenService.createRefreshToken.mockResolvedValue({ token: mockRefreshToken })
 
       const result = await service.login(loginDto, mockResponse)
 
@@ -183,7 +185,6 @@ describe('AuthService', () => {
       mockRefreshTokenService.refreshAccessToken.mockResolvedValue(newTokens)
       mockJwtService.decode.mockReturnValue({ sub: mockAdminId })
       mockAdminService.findOneBy.mockResolvedValue(mockAdminEntity)
-      mockConfigService.get.mockReturnValue('development')
 
       const result = await service.refreshToken(oldRefreshToken, mockResponse)
 
@@ -215,8 +216,6 @@ describe('AuthService', () => {
 
   describe('logout', () => {
     it('should logout successfully', async () => {
-      mockConfigService.get.mockReturnValue('development')
-
       await service.logout(mockAdminId, mockResponse)
 
       expect(mockResponse.clearCookie).toHaveBeenCalledTimes(2)
@@ -511,22 +510,5 @@ describe('AuthService', () => {
     })
   })
 
-  describe('generateUserRefreshToken', () => {
-    it('should generate refresh token successfully', () => {
-      const mockPayload = { sub: mockAdminId, userType: UserType.ADMIN }
 
-      mockJwtService.generateTokenPayload.mockReturnValue(mockPayload)
-      mockJwtService.generateToken.mockReturnValue(mockRefreshToken)
-
-      const result = service.generateUserRefreshToken(mockAdminEntity)
-
-      expect(mockJwtService.generateTokenPayload).toHaveBeenCalledWith(
-        mockAdminEntity,
-        TokenType.REFRESH,
-        UserType.ADMIN,
-      )
-      expect(mockJwtService.generateToken).toHaveBeenCalledWith(mockPayload, TokenType.REFRESH)
-      expect(result).toBe(mockRefreshToken)
-    })
-  })
 })
