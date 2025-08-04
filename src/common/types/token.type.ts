@@ -1,3 +1,5 @@
+import { Role } from "../enums/role.enum"
+
 export enum TokenType {
   ACCESS = 'access',
   REFRESH = 'refresh',
@@ -15,7 +17,7 @@ export interface TokenPayload {
   sub: string
   email: string
   name: string
-  userType: UserType
+  userType: Role
   type: TokenType
 }
 

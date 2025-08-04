@@ -1,7 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common'
 import { JwtSignOptions, JwtService as MainJwtService } from '@nestjs/jwt'
 import { CustomConfigService } from '../config/config.service'
-import { TokenPayload, TokenType, UserType } from '../types/token.type'
+import { Role } from '../enums/role.enum'
+import { TokenPayload, TokenType } from '../types/token.type'
 
 @Injectable()
 export class JwtService extends MainJwtService {
@@ -35,13 +36,13 @@ export class JwtService extends MainJwtService {
 
   /**
    * Generate a standardized token payload
-   * @param user User entity (AdminEntity or InstructorEntity)
+   * @param user User entity (ManagementEntity)
    * @param type Token type
    * @param userType Type of user (admin, instructor, student)
    * @returns TokenPayload object
    */
-  generateTokenPayload(user: any, type: TokenType, userType: UserType): TokenPayload {
-    // Handle both fullName (AdminEntity) and name (InstructorEntity)
+  generateTokenPayload(user: any, type: TokenType, userType: Role): TokenPayload {
+    // Handle both fullName and name properties from ManagementEntity
     const name = user.fullName || user.name || ''
 
     return {
