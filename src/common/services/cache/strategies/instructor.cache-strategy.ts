@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common'
 import { CacheInvalidationStrategy } from '../../../interfaces/cache-invalidation.interface'
-import { InstructorEntity } from '../../../../modules/instructors/entities/instructor.entity'
+import { ManagementEntity } from '../../../../modules/management/entities/management.entity'
 
 @Injectable()
-export class InstructorCacheStrategy implements CacheInvalidationStrategy<InstructorEntity> {
+export class InstructorCacheStrategy implements CacheInvalidationStrategy<ManagementEntity> {
 
-  getCacheKeys(entity: InstructorEntity): string[] {
+  getCacheKeys(entity: ManagementEntity): string[] {
     const patterns: string[] = []
 
     // Instructor listing endpoints
