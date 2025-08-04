@@ -39,7 +39,7 @@ describe('RefreshTokenService', () => {
   const mockRefreshTokenEntity: RefreshTokenEntity = {
     id: mockTokenId,
     token: mockToken,
-    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000), // 7 days from now
+    expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     is_revoked: false,
     admin: mockAdminEntity,
     created_at: new Date(),
@@ -73,7 +73,7 @@ describe('RefreshTokenService', () => {
     }
 
     mockConfigService = {
-      getRefreshTokenExpiryMs: jest.fn().mockReturnValue(7 * 24 * 60 * 60 * 1000), // 7 days
+      getRefreshTokenExpiryMs: jest.fn().mockReturnValue(7 * 24 * 60 * 60 * 1000),
     }
 
     const module: TestingModule = await Test.createTestingModule({
@@ -108,8 +108,8 @@ describe('RefreshTokenService', () => {
       const result = await service.createRefreshToken(mockAdminEntity)
 
       expect(mockRefreshTokenRepo.createRefreshToken).toHaveBeenCalledWith(
-        expect.any(String), // token (hex string)
-        expect.any(Date), // expires (7 days from now)
+        expect.any(String),
+        expect.any(Date),
         mockAdminEntity,
       )
       expect(result).toEqual(mockRefreshTokenEntity)
@@ -125,9 +125,8 @@ describe('RefreshTokenService', () => {
       const expectedExpires = new Date()
       expectedExpires.setDate(expectedExpires.getDate() + 7)
 
-      // Check that expires date is approximately 7 days from now (within 1 minute)
       const timeDiff = Math.abs(expiresDate.getTime() - expectedExpires.getTime())
-      expect(timeDiff).toBeLessThan(60000) // 1 minute tolerance
+      expect(timeDiff).toBeLessThan(60000)
     })
   })
 
@@ -178,7 +177,7 @@ describe('RefreshTokenService', () => {
     it('should throw UnauthorizedException when token is expired', async () => {
       const expiredToken = {
         ...mockRefreshTokenEntity,
-        expires_at: new Date(Date.now() - 24 * 60 * 60 * 1000), // 1 day ago
+        expires_at: new Date(Date.now() - 24 * 60 * 60 * 1000),
       }
       mockRefreshTokenRepo.findByToken.mockResolvedValue(expiredToken)
 
