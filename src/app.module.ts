@@ -12,7 +12,7 @@ import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { AccessTokenGuard } from './common'
 import { ManagementModule } from '@modules/management/management.module'
-import { InstructorsModule } from './modules/instructors/instructors.module'
+
 
 @Module({
   imports: [
@@ -25,7 +25,7 @@ import { InstructorsModule } from './modules/instructors/instructors.module'
     ManagementModule,
     AuthModule,
     RefreshTokenModule,
-    InstructorsModule
+
   ],
   providers: [
     CustomConfigService,
