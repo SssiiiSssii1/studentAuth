@@ -29,7 +29,7 @@ import { AbstractResponse, GenericResponse } from '../../../common/helpers/nest.
 import { ServerRequest } from '../../../common/types/server.type'
 import { TokenPayloadDto } from '../../../common/types/token.type'
 import { WrapperType } from '../../../common/types/wrapper.type'
-import { AuthService, LoginResponse } from '../Services/admin.auth.service'
+import { AuthService, LoginResponse } from '../Services/auth.service'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
 import { LoginDTO } from '../dtos/login.DTO'
