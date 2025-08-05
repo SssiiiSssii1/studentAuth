@@ -1,4 +1,9 @@
+import { GetCurrentUser, GetCurrentUserId, GetRefreshToken, Public } from '@common/decorators'
+import { RefreshTokenGuard } from '@common/guards/refresh-token.guard'
+import { AbstractResponse, GenericResponse } from '@common/helpers/nest.helper'
 import { ApiGetResponse, SmartResponse } from '@common/smart-docs'
+import { ServerRequest, TokenPayloadDto } from '@common/types'
+import { WrapperType } from '@common/types/wrapper.type'
 import {
   BadRequestException,
   Body,
@@ -12,22 +17,11 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
-import {
-  GetCurrentUser,
-  GetCurrentUserId,
-  GetRefreshToken,
-} from '../../../common/decorators/CurrentUser.decorator'
-import { Public } from '../../../common/decorators/Public.decorator'
-import { RefreshTokenGuard } from '../../../common/guards/refresh-token.guard'
-import { AbstractResponse, GenericResponse } from '../../../common/helpers/nest.helper'
-import { ServerRequest } from '../../../common/types/server.type'
-import { TokenPayloadDto } from '../../../common/types/token.type'
-import { WrapperType } from '../../../common/types/wrapper.type'
 import { AuthService, LoginResponse } from '../Services/admin.auth.service'
+import { LoginDTO, LoginResponseSchema, MessageResponseSchema } from '../dtos'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
 import { CurrentUserDto } from '../dtos/current-user.dto'
-import { LoginDTO, LoginResponseSchema, MessageResponseSchema } from '../dtos'
 import { RequestPasswordResetOtpDto, ResetPasswordDto } from '../dtos/reset-password-otp.dto'
 import { ValidatePasswordResponseDto } from '../dtos/validate-password-response.dto'
 
@@ -78,12 +72,13 @@ export class AuthController {
     return this.authService.refreshToken(refreshToken, res)
   }
 
-  @ApiBearerAuth()
+  @Public()
+  @UseGuards(RefreshTokenGuard)
   @HttpCode(200)
   @Post('logout')
   @ApiOperation({
     summary: 'User logout',
-    description: 'Clear authentication cookies',
+    description: 'Revoke refresh token and clear authentication cookies',
   })
   @SmartResponse({
     success: MessageResponseSchema,
@@ -91,10 +86,10 @@ export class AuthController {
     includeCommonErrors: false,
   })
   async logout(
-    @GetCurrentUserId() userId: string,
+    @GetRefreshToken() refreshToken: string,
     @GenericResponse() res: WrapperType<AbstractResponse>,
   ): Promise<{ message: string }> {
-    await this.authService.logout(userId, res)
+    await this.authService.logout(refreshToken, res)
     return { message: 'Logged out successfully' }
   }
 

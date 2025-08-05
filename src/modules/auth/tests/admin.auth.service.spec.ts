@@ -60,6 +60,7 @@ describe('AuthService', () => {
     mockRefreshTokenService = {
       refreshAccessToken: jest.fn(),
       createRefreshToken: jest.fn(),
+      revokeToken: jest.fn(),
     }
 
     mockJwtService = {
@@ -215,9 +216,10 @@ describe('AuthService', () => {
   })
 
   describe('logout', () => {
-    it('should logout successfully', async () => {
-      await service.logout(mockAdminId, mockResponse)
+    it('should logout successfully and revoke refresh token', async () => {
+      await service.logout(mockRefreshToken, mockResponse)
 
+      expect(mockRefreshTokenService.revokeToken).toHaveBeenCalledWith(mockRefreshToken)
       expect(mockResponse.clearCookie).toHaveBeenCalledTimes(2)
     })
   })

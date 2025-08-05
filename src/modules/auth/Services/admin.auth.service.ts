@@ -89,7 +89,9 @@ export class AuthService {
         }
     }
 
-    async logout(userId: string, res: AbstractResponse): Promise<void> {
+    async logout(refreshToken: string, res: AbstractResponse): Promise<void> {
+        await this.refreshTokenS.revokeToken(refreshToken)
+
         this.clearTokenCookies(res)
     }
 
@@ -180,8 +182,6 @@ export class AuthService {
 
         return { message: 'Password has been reset successfully' }
     }
-
-
 
     async validatePassword(email: string, guess: string): Promise<{ message: string }> {
         const admin = await this.adminService.findOneBy({ email })
