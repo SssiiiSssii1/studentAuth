@@ -1,7 +1,7 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { EntityManager, In } from 'typeorm'
-import { InstructorEntity } from '../../instructors/entities/instructor.entity'
-import { InstructorRepository } from '../../instructors/repositories/instructor.repository'
+import { ManagementEntity } from '../../management/entities/management.entity'
+import { ManagementRepository } from '../../management/repositories/management.repository'
 import { ScheduledProgramEntity } from '../entities/scheduled-program.entity'
 import { ScheduledProgramRepository } from '../repositories/scheduled-program.repository'
 import { ScheduledProgramValidationService } from './scheduled-program-validation.service'
@@ -12,7 +12,7 @@ export class ScheduledProgramInstructorService {
 
   constructor(
     private readonly scheduledProgramRepository: ScheduledProgramRepository,
-    private readonly instructorRepository: InstructorRepository,
+    private readonly managementRepository: ManagementRepository,
     private readonly validationService: ScheduledProgramValidationService,
   ) { }
 
@@ -29,7 +29,7 @@ export class ScheduledProgramInstructorService {
       throw new NotFoundException(`Scheduled program with ID ${scheduledProgramId} not found`)
     }
 
-    const instructors = await this.instructorRepository.find({
+    const instructors = await this.managementRepository.find({
       where: {
         id: In(instructorIds),
       },
@@ -62,7 +62,7 @@ export class ScheduledProgramInstructorService {
       throw new NotFoundException(`Scheduled program with ID ${scheduledProgramId} not found`)
     }
 
-    const instructors = await manager.find(InstructorEntity, {
+    const instructors = await manager.find(ManagementEntity, {
       where: { id: In(instructorIds) },
     })
 
