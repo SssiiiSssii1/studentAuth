@@ -1,5 +1,5 @@
 import { ProgramStatus } from '@common/enums'
-import { InstructorRepository } from '@modules/instructors/repositories/instructor.repository'
+import { ManagementRepository } from '@modules/management/repositories/management.repository'
 import { ProgramRepository } from '@modules/programs/repositories/program.repository'
 import { SessionRepository } from '@modules/sessions/repositories/session.repository'
 import { BadRequestException, NotFoundException } from '@nestjs/common'
@@ -12,7 +12,7 @@ describe('ScheduledProgramValidationService', () => {
   let service: ScheduledProgramValidationService
   let mockProgramRepository: any
   let mockSessionRepository: any
-  let mockInstructorRepository: any
+  let mockManagementRepository: any
 
   const mockProgramId = uuidv7()
   const mockSessionId = uuidv7()
@@ -50,7 +50,7 @@ describe('ScheduledProgramValidationService', () => {
       find: jest.fn(),
     }
 
-    mockInstructorRepository = {
+    mockManagementRepository = {
       findBy: jest.fn(),
       find: jest.fn(),
     }
@@ -67,8 +67,8 @@ describe('ScheduledProgramValidationService', () => {
           useValue: mockSessionRepository,
         },
         {
-          provide: InstructorRepository,
-          useValue: mockInstructorRepository,
+          provide: ManagementRepository,
+          useValue: mockManagementRepository,
         },
       ],
     }).compile()
@@ -195,14 +195,14 @@ describe('ScheduledProgramValidationService', () => {
   describe('validateInstructorsExist', () => {
     it('should pass validation when all instructors exist', async () => {
       const instructorIds = [mockInstructorId]
-      mockInstructorRepository.find.mockResolvedValue([mockInstructor])
+      mockManagementRepository.find.mockResolvedValue([mockInstructor])
 
       await expect(service.validateInstructorsExist(instructorIds)).resolves.not.toThrow()
     })
 
     it('should throw NotFoundException when some instructors do not exist', async () => {
       const instructorIds = [mockInstructorId, uuidv7()]
-      mockInstructorRepository.find.mockResolvedValue([mockInstructor])
+      mockManagementRepository.find.mockResolvedValue([mockInstructor])
 
       await expect(service.validateInstructorsExist(instructorIds)).rejects.toThrow(
         NotFoundException,
@@ -211,7 +211,7 @@ describe('ScheduledProgramValidationService', () => {
 
     it('should throw NotFoundException when no instructors exist', async () => {
       const instructorIds = [mockInstructorId]
-      mockInstructorRepository.find.mockResolvedValue([])
+      mockManagementRepository.find.mockResolvedValue([])
 
       await expect(service.validateInstructorsExist(instructorIds)).rejects.toThrow(
         NotFoundException,

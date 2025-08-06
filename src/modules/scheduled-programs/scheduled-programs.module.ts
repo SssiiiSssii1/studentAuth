@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { ScheduleModule } from '@nestjs/schedule'
 import { TypeOrmModule } from '@nestjs/typeorm'
-import { InstructorsModule } from '../instructors/instructors.module'
+import { ManagementModule } from '../management/management.module'
 import { ProgramsModule } from '../programs/programs.module'
 import { ScheduledSessionsModule } from '../scheduled-sessions/scheduled-sessions.module'
 import { SessionsModule } from '../sessions/sessions.module'
@@ -21,7 +21,7 @@ import { ScheduledProgramService } from './services/scheduled-program.service'
     TypeOrmModule.forFeature([ScheduledProgramEntity]),
     ScheduleModule.forRoot(),
     ProgramsModule,
-    InstructorsModule,
+    ManagementModule,
     SessionsModule,
     ScheduledSessionsModule,
   ],

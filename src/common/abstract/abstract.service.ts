@@ -76,6 +76,10 @@ export abstract class AbstractService<T extends AbstractEntity> {
     return entity
   }
 
+  async findOneByOrNull(conditions: FindOptionsWhere<T>): Promise<T | null> {
+    return await this.repository.findOneBy(conditions)
+  }
+
   async create(createDto: DeepPartial<T>): Promise<T> {
     try {
       const entity = this.repository.create(createDto)

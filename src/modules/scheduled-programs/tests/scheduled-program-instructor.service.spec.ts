@@ -1,4 +1,4 @@
-import { InstructorRepository } from '@modules/instructors/repositories/instructor.repository'
+import { ManagementRepository } from '@modules/management/repositories/management.repository'
 import { NotFoundException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { In } from 'typeorm'
@@ -10,7 +10,7 @@ import { ScheduledProgramValidationService } from '../services/scheduled-program
 describe('ScheduledProgramInstructorService', () => {
   let service: ScheduledProgramInstructorService
   let mockScheduledProgramRepository: any
-  let mockInstructorRepository: any
+  let mockManagementRepository: any
   let mockValidationService: any
 
   const mockScheduledProgramId = uuidv7()
@@ -33,7 +33,7 @@ describe('ScheduledProgramInstructorService', () => {
       save: jest.fn(),
     }
 
-    mockInstructorRepository = {
+    mockManagementRepository = {
       find: jest.fn(),
     }
 
@@ -49,8 +49,8 @@ describe('ScheduledProgramInstructorService', () => {
           useValue: mockScheduledProgramRepository,
         },
         {
-          provide: InstructorRepository,
-          useValue: mockInstructorRepository,
+          provide: ManagementRepository,
+          useValue: mockManagementRepository,
         },
         {
           provide: ScheduledProgramValidationService,
@@ -71,7 +71,7 @@ describe('ScheduledProgramInstructorService', () => {
       const instructorIds = [mockInstructorId]
 
       mockScheduledProgramRepository.findOne.mockResolvedValue(mockScheduledProgram)
-      mockInstructorRepository.find.mockResolvedValue([mockInstructor])
+      mockManagementRepository.find.mockResolvedValue([mockInstructor])
       mockScheduledProgramRepository.save.mockResolvedValue({
         ...mockScheduledProgram,
         instructors: [mockInstructor],
@@ -83,7 +83,7 @@ describe('ScheduledProgramInstructorService', () => {
         where: { id: mockScheduledProgramId },
         relations: ['instructors'],
       })
-      expect(mockInstructorRepository.find).toHaveBeenCalledWith({
+      expect(mockManagementRepository.find).toHaveBeenCalledWith({
         where: { id: In(instructorIds) },
       })
       expect(mockScheduledProgramRepository.save).toHaveBeenCalled()
@@ -100,7 +100,7 @@ describe('ScheduledProgramInstructorService', () => {
 
     it('should throw NotFoundException when instructor not found', async () => {
       mockScheduledProgramRepository.findOne.mockResolvedValue(mockScheduledProgram)
-      mockInstructorRepository.find.mockResolvedValue([]) // No instructors found
+      mockManagementRepository.find.mockResolvedValue([]) // No instructors found
 
       await expect(
         service.assignInstructors(mockScheduledProgramId, [mockInstructorId]),

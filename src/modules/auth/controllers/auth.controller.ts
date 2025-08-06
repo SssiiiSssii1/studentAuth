@@ -17,7 +17,7 @@ import {
   UseGuards,
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
-import { AuthService, LoginResponse } from '../Services/admin.auth.service'
+import { AuthService, LoginResponse } from '../Services/auth.service'
 import { LoginDTO, LoginResponseSchema, MessageResponseSchema } from '../dtos'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
 import { ChangePassword } from '../dtos/changePassword.DTO'
@@ -216,7 +216,7 @@ export class AuthController {
     return {
       id: currentUser.id,
       email: currentUser.email,
-      fullName: currentUser.fullName,
+      fullName: currentUser.name,
       role: currentUser.role,
     }
   }

@@ -1,38 +1,38 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, MoreThan } from 'typeorm';
+import { DataSource, MoreThan, Repository } from 'typeorm';
 import { RefreshTokenEntity } from '../entities/refreshToken.enitiy';
 import { AbstractRepository } from '@common/abstract/abstract-repository';
-import { AdminEntity } from '@modules/admin/entities/admin.entity';
+import { ManagementEntity } from '@modules/management/entities/management.entity';
 
 @Injectable()
 export class RefreshTokenRepo extends AbstractRepository<RefreshTokenEntity> {
-    constructor(
-        @InjectRepository(RefreshTokenEntity) private refreshTokenRepository: Repository<RefreshTokenEntity>
-    ) {
-        super(refreshTokenRepository.target, refreshTokenRepository.manager, refreshTokenRepository.queryRunner);
+    protected readonly repository: Repository<RefreshTokenEntity>;
+
+    constructor(private readonly dataSource: DataSource) {
+        super(RefreshTokenEntity, dataSource.manager);
+        this.repository = this.dataSource.getRepository(RefreshTokenEntity);
     }
 
-    async createRefreshToken(token: string, expiresAt: Date, admin: AdminEntity): Promise<RefreshTokenEntity> {
-        const refreshToken = this.create({
+    async createRefreshToken(token: string, expires: Date, manager: ManagementEntity): Promise<RefreshTokenEntity> {
+        const refreshToken = this.repository.create({
             token,
-            expires_at: expiresAt,
-            is_revoked: false,
-            admin,
+            expires_at: expires,
+            manager,
+            user_id: manager.id,
+            user_type: manager.role
         });
-        return await this.save(refreshToken);
+        return await this.repository.save(refreshToken);
     }
 
     async findByToken(token: string): Promise<RefreshTokenEntity | null> {
-        const result = await this.findOne({
+        return await this.repository.findOne({
             where: {
                 token,
                 is_revoked: false,
-                expires_at: MoreThan(new Date()),
+                expires_at: MoreThan(new Date())
             },
-            relations: ['admin'],
+            relations: ['manager']
         });
-        return result || null;
     }
 
     async revokeToken(token: string): Promise<void> {

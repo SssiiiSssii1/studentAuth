@@ -5,7 +5,7 @@ import { RefreshTokenRepo } from './repositories/refreshToken.repo';
 import { RefreshTokenService } from './services/refreshToken.service';
 import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
-import { JwtService } from '@common/services/jwt.service';
+import { JwtService } from '@src/common/services/jwt.service';
 
 @Module({
   imports: [

@@ -1,7 +1,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
 import { In } from 'typeorm'
 import { ProgramStatus } from '../../../common/enums'
-import { InstructorRepository } from '../../instructors/repositories/instructor.repository'
+import { ManagementRepository } from '../../management/repositories/management.repository'
 import { ProgramEntity } from '../../programs/entities/program.entity'
 import { ProgramRepository } from '../../programs/repositories/program.repository'
 import { SessionRepository } from '../../sessions/repositories/session.repository'
@@ -12,7 +12,7 @@ export class ScheduledProgramValidationService {
 
   constructor(
     private readonly programRepository: ProgramRepository,
-    private readonly instructorRepository: InstructorRepository,
+    private readonly managementRepository: ManagementRepository,
     private readonly sessionRepository: SessionRepository,
   ) { }
 
@@ -62,7 +62,7 @@ export class ScheduledProgramValidationService {
   }
 
   async validateInstructorExists(instructorId: string): Promise<void> {
-    const instructor = await this.instructorRepository.findOneBy({
+    const instructor = await this.managementRepository.findOneBy({
       id: instructorId,
     })
     if (!instructor) {
@@ -73,12 +73,12 @@ export class ScheduledProgramValidationService {
   async validateInstructorsExist(instructorIds: string[]): Promise<void> {
     if (instructorIds.length === 0) return
 
-    const instructors = await this.instructorRepository.find({
+    const instructors = await this.managementRepository.find({
       where: { id: In(instructorIds) },
     })
 
     if (instructors.length !== instructorIds.length) {
-      const foundIds = instructors.map(i => i.id)
+      const foundIds = instructors.map((i: any) => i.id)
       const missingIds = instructorIds.filter(id => !foundIds.includes(id))
       throw new NotFoundException(`Instructors not found: ${missingIds.join(', ')}`)
     }

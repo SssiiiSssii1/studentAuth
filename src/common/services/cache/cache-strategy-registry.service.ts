@@ -79,7 +79,7 @@ export class CacheStrategyRegistryService implements OnModuleInit {
     )
 
     this.cacheInvalidationService.registerStrategy(
-      'InstructorEntity',
+      'ManagementEntity',
       this.instructorCacheStrategy,
       { enabled: true, async: true }
     )

@@ -38,7 +38,7 @@ export class ScheduledProgramTransformationService {
         course_card_photo: entity.program.course_card_photo,
       } : null,
       instructors:
-        entity.instructors?.map(instructor => ({
+        entity.instructors?.map((instructor: any) => ({
           id: instructor.id,
           name: instructor.name,
         })) || [],
@@ -73,7 +73,7 @@ export class ScheduledProgramTransformationService {
       program_title: entity.program?.title || '',
       program_price: entity.program?.price?.toString() || '0',
       instructors:
-        entity.instructors?.map(instructor => ({
+        entity.instructors?.map((instructor: any) => ({
           id: instructor.id,
           name: instructor.name,
         })) || [],
