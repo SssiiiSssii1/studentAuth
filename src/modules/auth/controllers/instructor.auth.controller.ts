@@ -1,15 +1,16 @@
+import { Public, Roles } from '@common/decorators'
+import { RolesGuard } from '@common/guards'
+import { MessageResponseSchema, SmartResponse } from '@common/smart-docs'
+import { CreateInstructorDto } from '@modules/auth/dtos/create-instructor.dto'
 import { Body, Controller, Logger, Post, Query, Req, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { Role, Roles, ServerRequest } from '@src/common'
-import { Public } from '@src/common/decorators/Public.decorator'
-import { AccessTokenGuard } from '@src/common/guards/access-token.guard'
-import { CreateInstructorDto } from '@src/modules/auth/dtos/create-instructor.dto'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { AcceptInstructorInvitationDto } from '../dtos/accept-instructor-invitation.dto'
 import { InstructorAuthService } from '../Services/instructor.auth.service'
+import { Role, ServerRequest } from '@src/common'
 
 @ApiTags('instructors')
 @Controller('instructors')
-@UseGuards(AccessTokenGuard)
+@UseGuards(RolesGuard)
 export class InstructorAuthController {
     private readonly logger = new Logger(InstructorAuthController.name)
 
@@ -18,18 +19,21 @@ export class InstructorAuthController {
     @Post('create')
     @Roles(Role.ADMIN)
     @ApiBearerAuth()
-    @ApiOperation({ summary: 'Create a new instructor (Admin)' })
-    @ApiResponse({
-        status: 201,
-        description: 'Instructor created and invitation sent',
+    @ApiOperation({
+        summary: 'Create a new instructor and send invitation (Admin)',
+        description:
+            'Create a new instructor and send them an invitation email to set up their account',
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request',
-    })
-    @ApiResponse({
-        status: 401,
-        description: 'Unauthorized',
+    @ApiBody({ type: CreateInstructorDto })
+    @SmartResponse({
+        success: MessageResponseSchema,
+        successStatus: 201,
+        successDescription: 'Instructor created and invitation sent',
+        errors: [
+            { status: 400, description: 'Bad request - Email already exists' },
+            { status: 409, description: 'Conflict - Instructor with this email already exists' },
+        ],
+        includeCommonErrors: true,
     })
     async createInstructor(
         @Body() createInstructorDto: CreateInstructorDto,
@@ -43,18 +47,19 @@ export class InstructorAuthController {
 
     @Post('accept-invitation')
     @Public()
-    @ApiOperation({ summary: 'Accept instructor invitation and set password' })
-    @ApiResponse({
-        status: 200,
-        description: 'Invitation accepted successfully',
+    @ApiOperation({
+        summary: 'Accept instructor invitation and set password',
+        description: 'Accept the instructor invitation using the token and set up the account password',
     })
-    @ApiResponse({
-        status: 400,
-        description: 'Bad request',
-    })
-    @ApiResponse({
-        status: 401,
-        description: 'Unauthorized',
+    @ApiBody({ type: AcceptInstructorInvitationDto })
+    @SmartResponse({
+        success: MessageResponseSchema,
+        successDescription: 'Invitation accepted successfully',
+        errors: [
+            { status: 400, description: 'Bad request - Invalid token or passwords do not match' },
+            { status: 404, description: 'Not found - Invalid or expired invitation token' },
+        ],
+        includeCommonErrors: false, // This is a public endpoint, don't include auth errors
     })
     async acceptInvitation(
         @Query('token') token: string,
