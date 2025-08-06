@@ -1,8 +1,8 @@
 import { Role } from '@common/enums'
 import { CustomConfigService } from '@common/config/config.service'
 import { JwtService } from '@common/services/jwt.service'
-import { TokenType, UserType } from '@common/types/token.type'
-import { AdminEntity } from '@modules/admin/entities/admin.entity'
+import { TokenType } from '@common/types/token.type'
+import { ManagementEntity } from '@modules/management/entities/management.entity'
 import { UnauthorizedException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { v7 as uuidv7 } from 'uuid'
@@ -21,14 +21,15 @@ describe('RefreshTokenService', () => {
   const mockToken = 'mock-refresh-token-hex'
   const mockAccessToken = 'mock-access-token'
 
-  const mockAdminEntity: AdminEntity = {
+  const mockAdminEntity: ManagementEntity = {
     id: mockAdminId,
     email: 'admin@test.com',
     password: 'hashedPassword',
-    fullName: 'Test Admin',
+    name: 'Test Admin',
     reset_pass_token: null,
     reset_pass_expires: null,
     role: Role.ADMIN,
+    isActive: true,
     refreshTokens: [],
     created_at: new Date(),
     updated_at: new Date(),
@@ -41,7 +42,9 @@ describe('RefreshTokenService', () => {
     token: mockToken,
     expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     is_revoked: false,
-    admin: mockAdminEntity,
+    manager: mockAdminEntity,
+    user_id: mockAdminId,
+    user_type: 'admin',
     created_at: new Date(),
     updated_at: new Date(),
     deleted_at: undefined,
@@ -133,7 +136,7 @@ describe('RefreshTokenService', () => {
   describe('refreshAccessToken', () => {
     it('should refresh access token successfully', async () => {
       const newRefreshToken = { ...mockRefreshTokenEntity, token: 'new-refresh-token' }
-      const mockPayload = { sub: mockAdminId, userType: UserType.ADMIN }
+      const mockPayload = { sub: mockAdminId, userType: Role.ADMIN }
 
       mockRefreshTokenRepo.findByToken.mockResolvedValue(mockRefreshTokenEntity)
       mockRefreshTokenRepo.revokeToken.mockResolvedValue(undefined)
@@ -148,7 +151,7 @@ describe('RefreshTokenService', () => {
       expect(mockJwtService.generateTokenPayload).toHaveBeenCalledWith(
         mockAdminEntity,
         TokenType.ACCESS,
-        UserType.ADMIN,
+        Role.ADMIN,
       )
       expect(mockJwtService.generateToken).toHaveBeenCalledWith(mockPayload, TokenType.ACCESS)
       expect(result).toEqual({
