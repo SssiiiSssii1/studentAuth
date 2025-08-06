@@ -246,4 +246,14 @@ export class AuthService {
         const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, user.role)
         return this.jwtService.generateToken(payload, TokenType.ACCESS)
     }
+
+    // Alias method for tests compatibility
+    async resetPassword(data: ResetPasswordDto & { token: string }): Promise<{ message: string }> {
+        return await this.resetPasswordWithOtp(data, data.token)
+    }
+
+    // Alias method for tests compatibility  
+    async refreshAccessToken(refreshToken: string, res: AbstractResponse): Promise<LoginResponse> {
+        return await this.refreshToken(refreshToken, res)
+    }
 }
