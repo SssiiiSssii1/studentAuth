@@ -1,5 +1,5 @@
 import { AnnouncementsModule } from '@modules/announcements/announcements.module'
-import { InstructorsModule } from '@modules/instructors/instructors.module'
+import { ManagementModule } from '@modules/management/management.module'
 import { ProgramsModule } from '@modules/programs/programs.module'
 import { ScheduledProgramsModule } from '@modules/scheduled-programs/scheduled-programs.module'
 import { ScheduledSessionsModule } from '@modules/scheduled-sessions/scheduled-sessions.module'
@@ -12,7 +12,7 @@ import { Module } from '@nestjs/common'
 @Module({
   imports: [
     TagsModule,
-    InstructorsModule,
+    ManagementModule,
     ProgramsModule,
     SessionsModule,
     SessionMaterialsModule,
@@ -23,7 +23,7 @@ import { Module } from '@nestjs/common'
   ],
   exports: [
     TagsModule,
-    InstructorsModule,
+    ManagementModule,
     ProgramsModule,
     SessionsModule,
     SessionMaterialsModule,
