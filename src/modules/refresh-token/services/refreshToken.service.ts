@@ -2,7 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common'
 import * as crypto from 'crypto'
 import { AbstractService } from '@common/abstract/abstract.service'
 import { JwtService } from '@common/services/jwt.service'
-import { TokenType, UserType } from '@common/types/token.type'
+import { TokenType } from '@common/types/token.type'
 import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
 import { RefreshTokenRepo } from '../repositories/refreshToken.repo'
 import { ManagementEntity } from '@modules/management/entities/management.entity'
@@ -31,7 +31,6 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
     }> {
         const storedToken = await this.refreshTokenRepo.findByToken(refreshToken)
 
-        console.log(storedToken)
         if (!storedToken || storedToken.is_revoked) {
             throw new UnauthorizedException('Invalid refresh token')
         }
@@ -45,7 +44,7 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
 
         // Create new tokens
         const user = storedToken.manager
-        const userType = user.role === Role.ADMIN ? UserType.ADMIN : UserType.INSTRUCTOR
+        const userType = user.role === Role.ADMIN ? Role.ADMIN : Role.INSTRUCTOR
 
         const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, userType)
         const newAccessToken = this.jwtService.generateToken(payload, TokenType.ACCESS)
@@ -59,5 +58,12 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
 
     async revokeToken(refreshToken: string): Promise<void> {
         await this.refreshTokenRepo.revokeToken(refreshToken)
+    }
+
+    async revokeAllUserTokens(userId: string): Promise<void> {
+        await this.updateBy(
+            { user_id: userId, is_revoked: false },
+            { is_revoked: true }
+        )
     }
 }
