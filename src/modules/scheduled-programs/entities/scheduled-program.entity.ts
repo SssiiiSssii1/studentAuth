@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger'
 import { Column, Entity, JoinColumn, JoinTable, ManyToMany, ManyToOne, OneToMany, RelationId } from 'typeorm'
 import { AbstractEntity } from '../../../common/abstract/abstract-entity'
 import { ScheduledProgramStatus } from '../../../common/enums/scheduled-program-status.enum'
-import { InstructorEntity } from '../../instructors/entities/instructor.entity'
+import { ManagementEntity } from '../../management/entities/management.entity'
 import { ProgramEntity } from '../../programs/entities/program.entity'
 import { ScheduledSessionEntity } from '../../scheduled-sessions/entities/scheduled-session.entity'
 
@@ -60,16 +60,16 @@ export class ScheduledProgramEntity extends AbstractEntity {
   program_id: string
 
   @ApiProperty({
-    type: () => [InstructorEntity],
+    type: () => [ManagementEntity],
     description: 'Instructors assigned to this scheduled program',
   })
-  @ManyToMany(() => InstructorEntity)
+  @ManyToMany(() => ManagementEntity)
   @JoinTable({
     name: 'scheduled_program_instructors',
     joinColumn: { name: 'scheduled_program_id', referencedColumnName: 'id' },
     inverseJoinColumn: { name: 'instructor_id', referencedColumnName: 'id' },
   })
-  instructors: InstructorEntity[]
+  instructors: ManagementEntity[]
 
   @ApiProperty({
     type: () => [ScheduledSessionEntity],

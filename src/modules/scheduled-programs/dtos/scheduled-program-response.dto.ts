@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { ScheduledProgramStatus } from '@common/enums'
-import { InstructorEntity } from '../../instructors/entities/instructor.entity'
+import { ManagementEntity } from '../../management/entities/management.entity'
 import { ProgramEntity } from '../../programs/entities/program.entity'
 import { ScheduledSessionEntity } from '../../scheduled-sessions/entities/scheduled-session.entity'
 
@@ -52,9 +52,9 @@ export class ScheduledProgramResponseDto {
 
   @ApiProperty({
     description: 'Instructors assigned to this scheduled program',
-    type: () => [InstructorEntity],
+    type: () => [ManagementEntity],
   })
-  instructors: InstructorEntity[]
+  instructors: ManagementEntity[]
 
   @ApiProperty({
     description: 'Scheduled sessions for this program',
