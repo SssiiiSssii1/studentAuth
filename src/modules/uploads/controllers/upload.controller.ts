@@ -59,13 +59,7 @@ export class UploadController {
           description:
             'Specific field for uploads. course_card_photo/course_details_gif for program, session_thumbnail for session, session_materials for session_material',
           example: 'course_card_photo',
-        },
-        fileHash: {
-          type: 'string',
-          description: 'SHA-256 hash of the file content to check for duplicates before upload',
-          example: 'sha256:a1b2c3d4e5f6...',
-          maxLength: 100,
-        },
+        }
       },
     },
   })
@@ -87,7 +81,6 @@ export class UploadController {
     @Body('entityType') entityType: UploadEntityType,
     @Body('entityId') entityId: string,
     @Body('field') field?: UploadField,
-    @Body('fileHash') fileHash?: string,
   ): Promise<PresignedUrlResponseDto> {
     return this.unifiedUploadService.generatePresignedUrl({
       fileName,
@@ -95,7 +88,6 @@ export class UploadController {
       entityType,
       entityId,
       field,
-      fileHash,
     })
   }
 

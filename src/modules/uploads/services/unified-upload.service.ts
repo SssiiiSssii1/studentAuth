@@ -161,36 +161,6 @@ export class UnifiedUploadService {
       throw error
     }
 
-    // Check for duplicate file content if hash is provided
-    // if (dto.fileHash) {
-    //   const existingFile = await this.uploadRepository.findOne({
-    //     where: {
-    //       file_hash: dto.fileHash,
-    //       status: UploadStatus.VALIDATED,
-    //     },
-    //   })
-
-    //   if (existingFile) {
-    //     this.logger.log(`Duplicate file detected by hash: ${existingFile.original_file_name}`)
-
-    //     const duplicateException = new FileDuplicateException()
-    //     Object.assign(duplicateException, {
-    //       code: 'FILE_DUPLICATE' as const,
-    //       message: 'This file already exists in the system',
-    //       existingFileId: existingFile.id,
-    //       existingFileName: existingFile.original_file_name,
-    //       existingFilePath: existingFile.file_path,
-    //       existingFileSize: existingFile.file_size,
-    //       existingFileUploadedAt: existingFile.uploaded_at,
-    //       fileHash: existingFile.file_hash,
-    //     })
-
-    //     throw new BadRequestException(duplicateException)
-    //   }
-    // }
-
-    // Additional duplicate check by filename and context
-    // This helps catch duplicates even when hash is not provided
     await this.checkFilenameBasedDuplicates(dto)
 
     // Get appropriate service and generate presigned URL

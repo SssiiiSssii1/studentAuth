@@ -1,7 +1,7 @@
 import { UploadEntityType, UploadField } from '@common/enums'
-import { StringField, EnumField, UUIDField, OptionalStringField } from '@common/smart-docs'
-import { ValidateIf, IsEnum, IsUUID, IsString, MaxLength } from 'class-validator'
+import { EnumField, StringField, UUIDField } from '@common/smart-docs'
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsEnum, IsString, IsUUID, MaxLength, ValidateIf } from 'class-validator'
 
 export class GeneratePresignedUrlDto {
   @StringField({
@@ -34,19 +34,13 @@ export class GeneratePresignedUrlDto {
   @ApiPropertyOptional({
     enum: UploadField,
     example: UploadField.COURSE_CARD_PHOTO,
-    description:
-      'Specific field for uploads (required for program and session entity types)',
+    description: 'Specific field for uploads (required for program and session entity types)',
   })
-  @ValidateIf(o => o.entityType === UploadEntityType.PROGRAM || o.entityType === UploadEntityType.SESSION)
+  @ValidateIf(
+    o => o.entityType === UploadEntityType.PROGRAM || o.entityType === UploadEntityType.SESSION,
+  )
   @IsEnum(UploadField)
   field?: UploadField
-
-  @OptionalStringField({
-    example: 'sha256:a1b2c3d4e5f6...',
-    description: 'SHA-256 hash of the file content to check for duplicates before upload',
-    maxLength: 100,
-  })
-  fileHash?: string
 }
 
 export class ConfirmUploadDto {
@@ -75,8 +69,7 @@ export class PresignedUrlResponseDto {
   uploadId: string
 
   @ApiProperty({
-    example:
-      'https://minio.example.com/bucket/images/file.jpg?X-Amz-Algorithm=...',
+    example: 'https://minio.example.com/bucket/images/file.jpg?X-Amz-Algorithm=...',
     description: 'Presigned URL for direct upload to storage',
   })
   presignedUrl: string
