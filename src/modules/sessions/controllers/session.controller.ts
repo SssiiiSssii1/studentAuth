@@ -16,7 +16,7 @@ import {
 } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { FindOptionsWhere } from 'typeorm'
-import { CreateSessionDto, SessionPaginatedResponseDto, SessionResponse, SessionResponseSchema, UpdateSessionDto } from '../dtos'
+import { CreateSessionDto, SessionResponseSchema, UpdateSessionDto } from '../dtos'
 import { SessionEntity } from '../entities/session.entity'
 import { SessionService } from '../services/session.service'
 
@@ -125,7 +125,7 @@ export class SessionController {
   async getSessionsByProgram(
     @Param('programId', ParseUUIDPipe) programId: string,
   ): Promise<SessionResponseSchema[]> {
-    return await this.sessionService.findSessionsByProgram(programId) as any
+    return (await this.sessionService.findSessionsByProgram(programId)) as any
   }
 
   @Put('reorder/:programId')

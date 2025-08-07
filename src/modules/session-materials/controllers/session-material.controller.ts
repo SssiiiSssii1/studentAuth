@@ -1,6 +1,7 @@
 import { CacheTTL, Roles } from '@common/decorators'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
+import { SmartResponse } from '@common/smart-docs'
 import {
   Body,
   Controller,
@@ -12,10 +13,12 @@ import {
   Put,
   UseGuards,
 } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
-import { SmartResponse } from '@common/smart-docs'
-import { CreateSessionMaterialDto, SessionMaterialPaginatedResponseDto, SessionMaterialResponseSchema, UpdateSessionMaterialDto } from '../dtos'
-import { SessionMaterialEntity } from '../entities/session-material.entity'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
+import {
+  CreateSessionMaterialDto,
+  SessionMaterialResponseSchema,
+  UpdateSessionMaterialDto,
+} from '../dtos'
 import { SessionMaterialService } from '../services/session-material.service'
 
 @ApiTags('session-materials')
@@ -36,7 +39,7 @@ export class SessionMaterialController {
     success: SessionMaterialResponseSchema,
     successStatus: 201,
     successDescription: 'Session material created successfully',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async createSessionMaterial(
     @Body() createDto: CreateSessionMaterialDto,
@@ -53,7 +56,7 @@ export class SessionMaterialController {
   @SmartResponse({
     success: SessionMaterialResponseSchema,
     successDescription: 'The session material has been successfully updated.',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async updateSessionMaterial(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
@@ -70,7 +73,7 @@ export class SessionMaterialController {
   @SmartResponse({
     success: Object,
     successDescription: 'File removed successfully from session materials',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async removeFileFromSession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,
@@ -93,7 +96,7 @@ export class SessionMaterialController {
   @SmartResponse({
     success: SessionMaterialResponseSchema,
     successDescription: 'Session material retrieved successfully',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async getSessionMaterialBySession(
     @Param('sessionId', ParseUUIDPipe) sessionId: string,

@@ -1,25 +1,11 @@
-import {
-  CacheTTL,
-  Paginate,
-  Roles,
-  SwaggerDocumentationPaginationQuery,
-} from '@common/decorators'
+import { CacheTTL, Paginate, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
 import { Pagination } from '@common/dtos'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
-import {
-  Body,
-  Controller,
-  Get,
-  Post,
-  Query,
-  UseGuards,
-} from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
 import { SmartResponse } from '@common/smart-docs'
-// import { ApiInlinePaginatedResponse } from '@common/smart-docs/decorators/inline-response.decorators' // Removed file
-import { CreateTagDto, TagFilterDto, TagPaginatedResponseDto, TagResponse, TagResponseSchema } from '../dtos'
-import { TagEntity } from '../entities/tag.entity'
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiTags } from '@nestjs/swagger'
+import { CreateTagDto, TagFilterDto, TagPaginatedResponseDto, TagResponseSchema } from '../dtos'
 import { TagService } from '../services/tag.service'
 
 @ApiTags('tags')
@@ -46,10 +32,10 @@ export class TagController {
     @Paginate() pagination: Pagination,
     @Query() filter: TagFilterDto,
   ): Promise<TagPaginatedResponseDto> {
-    return await this.tagService.findAllWithPagination(filter.toWhereClause(), [], pagination, {
+    return (await this.tagService.findAllWithPagination(filter.toWhereClause(), [], pagination, {
       id: true,
       name: true,
-    }) as any
+    })) as any
   }
 
   // @Get(':id')
@@ -75,7 +61,7 @@ export class TagController {
     success: TagResponseSchema,
     successStatus: 201,
     successDescription: 'Tag created successfully',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async createTag(@Body() createDto: CreateTagDto): Promise<TagResponseSchema> {
     return this.tagService.createTag(createDto) as any

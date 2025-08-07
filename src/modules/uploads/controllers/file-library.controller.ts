@@ -10,14 +10,7 @@ import { FileCategory, Role, SupportedFileType } from '@common/enums'
 import { RolesGuard } from '@common/guards'
 import { ApiPaginatedResponse, SmartResponse } from '@common/smart-docs'
 import { Body, Controller, Get, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common'
-import {
-  ApiBearerAuth,
-  ApiBody,
-  ApiOperation,
-  ApiQuery,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger'
 import { AttachFileToEntityDto, FileLibraryFilterDto, FileLibraryItemDto } from '../dtos'
 import { FileLibraryService } from '../services/file-library.service'
 
@@ -108,7 +101,7 @@ export class FileLibraryController {
   @SmartResponse({
     success: FileLibraryItemDto,
     successDescription: 'File details',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async findOne(@Param('id', ParseUUIDPipe) id: string): Promise<FileLibraryItemDto> {
     return this.fileLibraryService.getFileById(id)
@@ -123,7 +116,7 @@ export class FileLibraryController {
   @SmartResponse({
     success: Object,
     successDescription: 'File attached to entity successfully',
-    includeCommonErrors: true
+    includeCommonErrors: true,
   })
   async attachFileToEntity(
     @Body() attachDto: AttachFileToEntityDto,
