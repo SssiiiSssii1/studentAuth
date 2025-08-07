@@ -5,6 +5,7 @@ import { FindManyOptions, ILike } from 'typeorm'
 import { ManagementEntity } from '../entities/management.entity'
 import { ManagementService } from './management.service'
 import { InstructorFilterDto } from '../dtos/instructor-filter.dto'
+import { InstructorPaginatedResponseDto } from '../dtos/instructor-response.dto'
 import { UpdateInstructorDto } from '../dtos/update-instructor.dto'
 import { CreateInstructorDto } from '@src/modules/auth/dtos/create-instructor.dto'
 
@@ -15,7 +16,7 @@ export class InstructorService {
   async findAllInstructors(
     filter: InstructorFilterDto,
     pagination: Pagination,
-  ): Promise<{ totalCount: number; pages: number; items: ManagementEntity[] }> {
+  ): Promise<InstructorPaginatedResponseDto> {
     const conditions: FindManyOptions<ManagementEntity>['where'] = {
       role: Role.INSTRUCTOR,
       ...filter.toWhereClause(),

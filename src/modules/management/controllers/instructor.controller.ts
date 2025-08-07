@@ -46,7 +46,6 @@ export class InstructorController {
   @SmartResponse({
     success: InstructorPaginatedResponseDto,
     successDescription: 'Successfully retrieved paginated instructors',
-    isPaginated: true,
     includeCommonErrors: true,
   })
   @SwaggerDocumentationPaginationQuery()
@@ -54,7 +53,7 @@ export class InstructorController {
     @Paginate({ defaultSortKey: 'created_at', defaultSortDirection: 'DESC' })
     pagination: Pagination,
     @FilterQuery(InstructorFilterDto) filter: InstructorFilterDto,
-  ) {
+  ): Promise<InstructorPaginatedResponseDto> {
     return this.instructorService.findAllInstructors(filter, pagination)
   }
 

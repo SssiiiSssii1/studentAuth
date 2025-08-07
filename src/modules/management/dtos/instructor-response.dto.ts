@@ -80,17 +80,30 @@ export class InstructorResponseSchema {
     description: 'ArtStation profile URL',
   })
   artstation_url?: string | null
+
+  @ApiProperty({
+    example: true,
+    description: 'Whether the instructor account is active',
+  })
+  isActive: boolean
+
+  @ApiProperty({
+    enum: Role,
+    example: Role.INSTRUCTOR,
+    description: 'Role of the user (admin or instructor)',
+  })
+  role: Role
 }
 
 export class InstructorPaginatedResponseDto {
   @ApiProperty({
-    example: 1,
+    example: 25,
     description: 'Total number of instructors',
   })
   totalCount: number
 
   @ApiProperty({
-    example: 1,
+    example: 3,
     description: 'Total number of pages',
   })
   pages: number
