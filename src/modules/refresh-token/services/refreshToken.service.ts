@@ -61,9 +61,9 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
         await this.refreshTokenRepo.revokeToken(refreshToken)
     }
 
-    async revokeAllUserTokens(userId: string): Promise<void> {
+    async revokeAllUserTokens(token: string): Promise<void> {
         await this.updateBy(
-            { user_id: userId, is_revoked: false },
+            { token, is_revoked: false },
             { is_revoked: true }
         )
     }
