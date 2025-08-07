@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsBoolean, IsDateString } from 'class-validator';
 import { Transform } from 'class-transformer';
 import { AbstractFilter } from '@common/abstract/abstract.filter';
-import { RefreshTokenEntity } from '../entities/refreshToken.enitiy';
+import { RefreshTokenEntity } from '../entities/refreshToken.entity';
 import { FindManyOptions, LessThanOrEqual, MoreThanOrEqual } from 'typeorm';
 
 export class RefreshTokenFilterDto extends AbstractFilter<RefreshTokenEntity> {

@@ -6,7 +6,7 @@ import { ManagementEntity } from '@modules/management/entities/management.entity
 import { UnauthorizedException } from '@nestjs/common'
 import { Test, TestingModule } from '@nestjs/testing'
 import { v7 as uuidv7 } from 'uuid'
-import { RefreshTokenEntity } from '../entities/refreshToken.enitiy'
+import { RefreshTokenEntity } from '../entities/refreshToken.entity'
 import { RefreshTokenRepo } from '../repositories/refreshToken.repo'
 import { RefreshTokenService } from '../services/refreshToken.service'
 

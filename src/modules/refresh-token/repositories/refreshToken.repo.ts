@@ -1,6 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { DataSource, MoreThan, Repository } from 'typeorm';
-import { RefreshTokenEntity } from '../entities/refreshToken.enitiy';
+import { RefreshTokenEntity } from '../entities/refreshToken.entity';
 import { AbstractRepository } from '@common/abstract/abstract-repository';
 import { ManagementEntity } from '@modules/management/entities/management.entity';
 

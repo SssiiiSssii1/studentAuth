@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { RefreshTokenEntity } from './entities/refreshToken.enitiy';
+import { RefreshTokenEntity } from './entities/refreshToken.entity';
 import { RefreshTokenRepo } from './repositories/refreshToken.repo';
 import { RefreshTokenService } from './services/refreshToken.service';
 import { ConfigModule } from '@nestjs/config';
