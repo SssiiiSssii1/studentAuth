@@ -45,8 +45,8 @@ export class InstructorAuthController {
         return await this.instructorAuthService.createInstructor(createInstructorDto, baseUrl)
     }
 
-    @Post('accept-invitation')
     @Public()
+    @Post('accept-invitation')
     @ApiOperation({
         summary: 'Accept instructor invitation and set password',
         description: 'Accept the instructor invitation using the token and set up the account password',
