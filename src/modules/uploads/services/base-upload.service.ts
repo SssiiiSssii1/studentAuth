@@ -35,18 +35,12 @@ export abstract class BaseUploadService {
     return createHash('sha256').update(buffer).digest('hex')
   }
 
-  protected generateUniqueFileName(
-    originalFileName: string,
-    uploadId: string,
-  ): string {
+  protected generateUniqueFileName(originalFileName: string, uploadId: string): string {
     const extension = originalFileName.split('.').pop() || 'file'
     return `${uploadId}.${extension}`
   }
 
-  protected generateFilePath(
-    uniqueFileName: string,
-    storageLocation: StorageLocation,
-  ): string {
+  protected generateFilePath(uniqueFileName: string, storageLocation: StorageLocation): string {
     return `${storageLocation}/${uniqueFileName}`
   }
 
@@ -54,10 +48,7 @@ export abstract class BaseUploadService {
     return fileName.split('.').pop()?.toLowerCase() || ''
   }
 
-  protected mapMimeTypeToFileType(
-    mimeType: string,
-    extension: string,
-  ): SupportedFileType | null {
+  protected mapMimeTypeToFileType(mimeType: string, extension: string): SupportedFileType | null {
     // Handle special cases where extension matters more than MIME type
     if (extension === 'obj') {
       return SupportedFileType.OBJ
@@ -91,7 +82,10 @@ export abstract class BaseUploadService {
       this.logger.log(`Starting validation for file: ${filePath}`)
 
       // Get file stats and buffer - use the correct storage location from config
-      const fileBuffer = await this.storageService.readFileToBuffer(filePath, config.storageLocation)
+      const fileBuffer = await this.storageService.readFileToBuffer(
+        filePath,
+        config.storageLocation,
+      )
       const fileSize = fileBuffer.length
 
       this.logger.log(`File size: ${fileSize} bytes`)
@@ -144,9 +138,8 @@ export abstract class BaseUploadService {
         hash,
       }
     } catch (error) {
-      const errorMessage =
-        error instanceof Error ? error.message : 'Unknown error'
-      this.logger.error(`File validation failed: ${errorMessage}`)
+      const errorMessage = error instanceof Error ? error.message : 'Unknown error'
+      this.logger.debug(`File validation failed: ${errorMessage}`)
       return {
         isValid: false,
         reason: `Validation error: ${errorMessage}`,
@@ -180,11 +173,7 @@ export abstract class BaseUploadService {
     }
 
     // JPEG magic bytes: FF D8 FF
-    if (
-      magicBytes[0] === 0xff &&
-      magicBytes[1] === 0xd8 &&
-      magicBytes[2] === 0xff
-    ) {
+    if (magicBytes[0] === 0xff && magicBytes[1] === 0xd8 && magicBytes[2] === 0xff) {
       return SupportedFileType.JPEG
     }
 
@@ -233,22 +222,12 @@ export abstract class BaseUploadService {
     return this.mapMimeTypeToFileType('', extension)
   }
 
-  async generatePresignedUrl(
-    fileName: string,
-    uploadId: string,
-  ): Promise<string> {
+  async generatePresignedUrl(fileName: string, uploadId: string): Promise<string> {
     const config = this.getValidationConfig()
     const uniqueFileName = this.generateUniqueFileName(fileName, uploadId)
-    const filePath = this.generateFilePath(
-      uniqueFileName,
-      config.storageLocation,
-    )
+    const filePath = this.generateFilePath(uniqueFileName, config.storageLocation)
 
-    return this.storageService.generateSignedUrlForUpload(
-      filePath,
-      config.storageLocation,
-      15,
-    )
+    return this.storageService.generateSignedUrlForUpload(filePath, config.storageLocation, 15)
   }
 
   async checkDuplicateByHash(hash: string): Promise<boolean> {

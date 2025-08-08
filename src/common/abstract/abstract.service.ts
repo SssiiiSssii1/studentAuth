@@ -1,10 +1,16 @@
-import { Injectable, Logger } from '@nestjs/common'
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common'
 import { DeepPartial, FindManyOptions, FindOptionsSelect, FindOptionsWhere } from 'typeorm'
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity'
 import { Pagination } from '../dtos/pagination.dto'
+import { ExceptionFactory } from '../exceptions/custom-exceptions'
 import { AbstractEntity } from './abstract-entity'
 import { AbstractRepository } from './abstract-repository'
-import { ExceptionFactory } from '../exceptions/custom-exceptions'
 
 @Injectable()
 export abstract class AbstractService<T extends AbstractEntity> {
@@ -95,7 +101,14 @@ export abstract class AbstractService<T extends AbstractEntity> {
       this.logger.debug(`Created ${this.entityName.toLowerCase()} with ID: ${savedEntity.id}`)
       return savedEntity
     } catch (error: any) {
-      this.logger.error(`Failed to create ${this.entityName.toLowerCase()}:`, error)
+      // Only log unexpected errors, not business logic exceptions
+      if (
+        !(error instanceof NotFoundException) &&
+        !(error instanceof ConflictException) &&
+        !(error instanceof BadRequestException)
+      ) {
+        this.logger.error(`Failed to create ${this.entityName.toLowerCase()}:`, error)
+      }
 
       // Handle constraint violations
       if (error.name === 'QueryFailedError') {
@@ -125,7 +138,14 @@ export abstract class AbstractService<T extends AbstractEntity> {
       this.logger.debug(`Updated ${this.entityName.toLowerCase()} with conditions:`, conditions)
       return result.updatedEntity
     } catch (error: any) {
-      this.logger.error(`Failed to update ${this.entityName.toLowerCase()}:`, error)
+      // Only log unexpected errors, not business logic exceptions
+      if (
+        !(error instanceof NotFoundException) &&
+        !(error instanceof ConflictException) &&
+        !(error instanceof BadRequestException)
+      ) {
+        this.logger.error(`Failed to update ${this.entityName.toLowerCase()}:`, error)
+      }
 
       // Handle constraint violations
       if (error.name === 'QueryFailedError' && error.message.includes('duplicate key')) {

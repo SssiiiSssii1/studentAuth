@@ -286,7 +286,7 @@ export class UnifiedUploadService {
     const validationResult = await uploadService.validateFile(dto.filePath)
 
     if (!validationResult.isValid) {
-      this.logger.error(`File validation failed: ${validationResult.reason}`)
+      this.logger.debug(`File validation failed: ${validationResult.reason}`)
 
       // Update status to rejected
       await this.uploadRepository.update(dto.uploadId, {
