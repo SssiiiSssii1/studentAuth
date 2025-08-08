@@ -57,7 +57,7 @@ export class SessionService extends AbstractService<SessionEntity> {
     await this.validateProgramExists(programId)
 
     return await this.sessionRepository.find({
-      where: { program_id: programId },
+      where: { program: { id: programId } },
       relations: ['session_material'],
       order: { session_number: 'ASC' },
     })
