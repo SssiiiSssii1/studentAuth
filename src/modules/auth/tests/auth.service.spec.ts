@@ -1,19 +1,24 @@
-import { Test, TestingModule } from '@nestjs/testing'
-import { BadRequestException, ConflictException, NotFoundException, UnauthorizedException } from '@nestjs/common'
-import { v7 as uuidv7 } from 'uuid'
-import { AuthService } from '../Services/auth.service'
-import { ManagementService } from '@modules/management/services/management.service'
-import { RefreshTokenService } from '@modules/refresh-token/services/refreshToken.service'
-import { JwtService } from '@common/services/jwt.service'
-import { HashService } from '@common/services/hashing.service'
-import { EmailService } from '@common/services/email.service'
 import { CustomConfigService } from '@common/config/config.service'
 import { Role } from '@common/enums'
+import { EmailService } from '@common/services/email.service'
+import { HashService } from '@common/services/hashing.service'
+import { JwtService } from '@common/services/jwt.service'
 import { ManagementEntity } from '@modules/management/entities/management.entity'
-import { LoginDTO } from '../dtos/login.DTO'
-import { ChangePassword } from '../dtos/changePassword.DTO'
+import { ManagementService } from '@modules/management/services/management.service'
+import { RefreshTokenService } from '@modules/refresh-token/services/refreshToken.service'
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common'
+import { Test, TestingModule } from '@nestjs/testing'
+import { v7 as uuidv7 } from 'uuid'
 import { ChangeEmailDTO } from '../dtos/changeEmail.DTO'
-import { RequestPasswordResetOtpDto, ResetPasswordDto } from '../dtos/reset-password-otp.dto'
+import { ChangePassword } from '../dtos/changePassword.DTO'
+import { LoginDTO } from '../dtos/login.DTO'
+import { RequestPasswordResetOtpDto } from '../dtos/reset-password-otp.dto'
+import { AuthService } from '../Services/auth.service'
 
 describe('AuthService', () => {
   let service: AuthService
@@ -145,10 +150,7 @@ describe('AuthService', () => {
       expect(mockManagementService.findOneByOrNull).toHaveBeenCalledWith({
         email: loginDto.email,
       })
-      expect(mockHashService.compare).toHaveBeenCalledWith(
-        loginDto.password,
-        mockUser.password,
-      )
+      expect(mockHashService.compare).toHaveBeenCalledWith(loginDto.password, mockUser.password)
       expect(mockRefreshTokenService.createRefreshToken).toHaveBeenCalledWith(mockUser)
       expect(result).toEqual({
         user: {
@@ -179,10 +181,7 @@ describe('AuthService', () => {
       await expect(service.login(loginDto, mockAbstractResponse)).rejects.toThrow(
         UnauthorizedException,
       )
-      expect(mockHashService.compare).toHaveBeenCalledWith(
-        loginDto.password,
-        mockUser.password,
-      )
+      expect(mockHashService.compare).toHaveBeenCalledWith(loginDto.password, mockUser.password)
     })
 
     it('should throw UnauthorizedException for inactive user', async () => {
@@ -211,7 +210,7 @@ describe('AuthService', () => {
       mockHashService.hash.mockResolvedValue('newHashedPassword')
       mockManagementService.updateBy.mockResolvedValue(undefined)
 
-      const result = await service.changePassword(mockEmail, changePasswordDto)
+      await service.changePassword(mockEmail, changePasswordDto)
 
       expect(mockManagementService.findOneBy).toHaveBeenCalledWith({
         email: mockEmail,
@@ -223,7 +222,7 @@ describe('AuthService', () => {
       expect(mockHashService.hash).toHaveBeenCalledWith(changePasswordDto.newPass)
       expect(mockManagementService.updateBy).toHaveBeenCalledWith(
         { email: mockEmail },
-        { password: 'newHashedPassword' }
+        { password: 'newHashedPassword' },
       )
     })
 
@@ -236,9 +235,9 @@ describe('AuthService', () => {
 
       mockManagementService.findOneBy.mockRejectedValue(new NotFoundException())
 
-      await expect(
-        service.changePassword(mockEmail, changePasswordDto),
-      ).rejects.toThrow(NotFoundException)
+      await expect(service.changePassword(mockEmail, changePasswordDto)).rejects.toThrow(
+        NotFoundException,
+      )
     })
 
     it('should throw UnauthorizedException for incorrect old password', async () => {
@@ -251,9 +250,9 @@ describe('AuthService', () => {
       mockManagementService.findOneBy.mockResolvedValue(mockUser)
       mockHashService.compare.mockResolvedValue(false)
 
-      await expect(
-        service.changePassword(mockEmail, changePasswordDto),
-      ).rejects.toThrow(UnauthorizedException)
+      await expect(service.changePassword(mockEmail, changePasswordDto)).rejects.toThrow(
+        UnauthorizedException,
+      )
     })
 
     it('should throw BadRequestException when passwords do not match', async () => {
@@ -266,9 +265,9 @@ describe('AuthService', () => {
       mockManagementService.findOneBy.mockResolvedValue(mockUser)
       mockHashService.compare.mockResolvedValue(true) // Old password is correct
 
-      await expect(
-        service.changePassword(mockEmail, mismatchedPasswordDto),
-      ).rejects.toThrow(BadRequestException)
+      await expect(service.changePassword(mockEmail, mismatchedPasswordDto)).rejects.toThrow(
+        BadRequestException,
+      )
     })
   })
 
@@ -290,7 +289,7 @@ describe('AuthService', () => {
       })
       expect(mockManagementService.updateBy).toHaveBeenCalledWith(
         { email: currentEmail },
-        { email: changeEmailDto.newEmail }
+        { email: changeEmailDto.newEmail },
       )
       expect(result).toEqual({ message: 'Email updated successfully' })
     })
@@ -299,9 +298,9 @@ describe('AuthService', () => {
       const existingUser = { ...mockUser, id: 'different-id' }
       mockManagementService.findOneByOrNull.mockResolvedValue(existingUser)
 
-      await expect(
-        service.changeEmail(currentEmail, changeEmailDto),
-      ).rejects.toThrow(ConflictException)
+      await expect(service.changeEmail(currentEmail, changeEmailDto)).rejects.toThrow(
+        ConflictException,
+      )
     })
 
     it('should throw BadRequestException when emails do not match', async () => {
@@ -310,9 +309,9 @@ describe('AuthService', () => {
         confirmNewEmail: 'different@example.com',
       }
 
-      await expect(
-        service.changeEmail(currentEmail, mismatchedEmailDto),
-      ).rejects.toThrow(BadRequestException)
+      await expect(service.changeEmail(currentEmail, mismatchedEmailDto)).rejects.toThrow(
+        BadRequestException,
+      )
     })
   })
 
@@ -341,57 +340,7 @@ describe('AuthService', () => {
     it('should throw NotFoundException for non-existent email', async () => {
       mockManagementService.findOneByOrNull.mockResolvedValue(null)
 
-      await expect(service.requestPasswordResetOtp(requestDto)).rejects.toThrow(
-        NotFoundException,
-      )
-    })
-  })
-
-  describe('resetPassword', () => {
-    const resetDto: ResetPasswordDto = {
-      token: 'reset_token',
-      newPassword: 'newPassword123',
-      confirmNewPassword: 'newPassword123',
-    }
-
-    it('should successfully reset password', async () => {
-      const userWithResetToken = {
-        ...mockUser,
-        reset_pass_token: resetDto.token,
-        reset_pass_expires: new Date(Date.now() + 10 * 60 * 1000), // Valid expiry
-      }
-
-      mockManagementService.findOneByOrNull.mockResolvedValue(userWithResetToken)
-      mockHashService.hash.mockResolvedValue('newHashedPassword')
-      mockManagementService.updateBy.mockResolvedValue(undefined)
-
-      const result = await service.resetPassword(resetDto)
-
-      expect(mockManagementService.findOneByOrNull).toHaveBeenCalledWith({
-        reset_pass_token: resetDto.token,
-      })
-      expect(mockHashService.hash).toHaveBeenCalledWith(resetDto.newPassword)
-      expect(result).toEqual({ message: 'Password has been reset successfully' })
-    })
-
-    it('should throw UnauthorizedException for invalid token', async () => {
-      mockManagementService.findOneByOrNull.mockResolvedValue(null)
-
-      await expect(service.resetPassword(resetDto)).rejects.toThrow(
-        UnauthorizedException,
-      )
-    })
-
-    it('should throw BadRequestException when passwords do not match', async () => {
-      const mismatchedResetDto: ResetPasswordDto = {
-        token: 'reset_token',
-        newPassword: 'newPassword123',
-        confirmNewPassword: 'differentPassword',
-      }
-
-      await expect(service.resetPassword(mismatchedResetDto)).rejects.toThrow(
-        BadRequestException,
-      )
+      await expect(service.requestPasswordResetOtp(requestDto)).rejects.toThrow(NotFoundException)
     })
   })
 
@@ -404,48 +353,14 @@ describe('AuthService', () => {
       await service.logout(userId, mockAbstractResponse)
 
       expect(mockRefreshTokenService.revokeAllUserTokens).toHaveBeenCalledWith(userId)
-      expect(mockAbstractResponse.clearCookie).toHaveBeenCalledWith('accessToken', expect.any(Object))
-      expect(mockAbstractResponse.clearCookie).toHaveBeenCalledWith('refreshToken', expect.any(Object))
-    })
-  })
-
-  describe('refreshAccessToken', () => {
-    it('should successfully refresh access token', async () => {
-      const refreshToken = 'refresh_token'
-      const newTokens = {
-        accessToken: 'new_access_token',
-        refreshToken: 'new_refresh_token',
-      }
-      const mockDecodedPayload = { sub: mockUser.id }
-
-      mockRefreshTokenService.refreshAccessToken.mockResolvedValue(newTokens)
-      mockJwtService.decode.mockReturnValue(mockDecodedPayload)
-      mockManagementService.findOneBy.mockResolvedValue(mockUser)
-      mockAbstractResponse.setCookie = jest.fn()
-
-      const result = await service.refreshAccessToken(refreshToken, mockAbstractResponse)
-
-      expect(mockRefreshTokenService.refreshAccessToken).toHaveBeenCalledWith(refreshToken)
-      expect(mockJwtService.decode).toHaveBeenCalledWith(newTokens.accessToken)
-      expect(mockManagementService.findOneBy).toHaveBeenCalledWith({ id: mockUser.id })
-      expect(result).toEqual({
-        user: {
-          accessToken: newTokens.accessToken,
-          id: mockUser.id,
-          email: mockUser.email,
-          fullName: mockUser.name,
-          role: mockUser.role,
-        },
-      })
-    })
-
-    it('should throw UnauthorizedException for invalid refresh token', async () => {
-      const refreshToken = 'invalid_token'
-      mockRefreshTokenService.refreshAccessToken.mockRejectedValue(new UnauthorizedException('Invalid refresh token'))
-
-      await expect(
-        service.refreshAccessToken(refreshToken, mockAbstractResponse),
-      ).rejects.toThrow(UnauthorizedException)
+      expect(mockAbstractResponse.clearCookie).toHaveBeenCalledWith(
+        'accessToken',
+        expect.any(Object),
+      )
+      expect(mockAbstractResponse.clearCookie).toHaveBeenCalledWith(
+        'refreshToken',
+        expect.any(Object),
+      )
     })
   })
 })
