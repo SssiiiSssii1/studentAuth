@@ -104,7 +104,7 @@ export class AuthService {
     }
 
     async getCurrentUser(id: string): Promise<ManagementEntity> {
-        return await this.managementService.findOneBy({ email: id })
+        return await this.managementService.findOneBy({ id })
     }
 
     async changePassword(email: string, data: ChangePassword) {
