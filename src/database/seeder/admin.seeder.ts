@@ -15,9 +15,9 @@ export const seedAdmin = async (
   const adminFullName = configService.getAdminFullName()
   const adminPassword = configService.getAdminPassword()
 
-  const existing = await managementRepository.findOneBy({ email: adminEmail })
-  if (existing) {
-    console.log(`Admin with email ${adminEmail} already exists, skipping seeding.`)
+  const existingAdmin = await managementRepository.findOne({ where: { role: Role.ADMIN } })
+  if (existingAdmin) {
+    console.log('An admin already exists, skipping seeding.')
     return
   }
 
