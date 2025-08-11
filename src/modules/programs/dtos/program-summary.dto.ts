@@ -146,13 +146,13 @@ export class ProgramDetailDto {
     example: 'https://example.com/course-card.jpg',
     description: 'Course card photo URL with signed URL',
   })
-  course_card_photo: string | null
+  course_card_photo?: string
 
   @ApiProperty({
     example: 'https://example.com/course-details.gif',
     description: 'Course details GIF URL with signed URL',
   })
-  course_details_gif: string | null
+  course_details_gif?: string
 
   @ApiProperty({
     example: 'https://example.com/preview-video.mp4',
