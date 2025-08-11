@@ -2,12 +2,12 @@ import { EmailField, PasswordField } from '@common/smart-docs'
 
 export class LoginDTO {
     @EmailField({
-        example: 'sisi@mail.com',
+        example: 'admin@krakenz.com',
     })
     email: string
 
     @PasswordField({
-        example: '12345678',
+        example: 'Abcd@1234',
         minLength: 8,
     })
     password: string

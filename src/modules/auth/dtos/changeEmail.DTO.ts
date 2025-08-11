@@ -2,11 +2,11 @@ import { ApiProperty } from "@nestjs/swagger";
 import { IsEmail } from "class-validator";
 export class ChangeEmailDTO {
 
-    @ApiProperty({ example: "sisi@gmail.com" })
+    @ApiProperty({ example: "admin@krakenz.com" })
     @IsEmail()
     newEmail: string;
 
-    @ApiProperty({ example: "sisi@gmail.com" })
+    @ApiProperty({ example: "admin@krakenz.com" })
     @IsEmail()
     confirmNewEmail: string;
 
