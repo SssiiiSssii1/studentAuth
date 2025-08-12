@@ -22,6 +22,7 @@ export class FileItemDto {
     example: 'https://example.com/materials/character.blend',
     description: 'URL to the file',
     maxLength: 500,
+    format: 'url'
   })
   @IsUrl()
   @MaxLength(500)
@@ -41,6 +42,7 @@ export class VideoItemDto {
     example: 'https://youtube.com/watch?v=example',
     description: 'URL to the video',
     maxLength: 500,
+    format: 'url'
   })
   @IsUrl()
   @MaxLength(500)
@@ -60,6 +62,7 @@ export class LinkItemDto {
     example: 'https://docs.blender.org',
     description: 'URL of the link',
     maxLength: 500,
+    format: 'url'
   })
   @IsUrl()
   @MaxLength(500)
