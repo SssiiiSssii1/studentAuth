@@ -1,11 +1,9 @@
 import { FileCategory, UploadEntityType, UploadField, UploadStatus } from '@common/enums'
 import { StorageService } from '@common/services'
 import { ProgramRepository } from '@modules/programs/repositories/program.repository'
-import { SessionMaterialRepository } from '@modules/session-materials/repositories/session-material.repository'
 import { SessionMaterialService } from '@modules/session-materials/services/session-material.service'
 import { SessionRepository } from '@modules/sessions/repositories/session.repository'
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common'
-import { createHash } from 'crypto'
 import { IsNull } from 'typeorm'
 import { v7 as uuidv7 } from 'uuid'
 import {
@@ -32,7 +30,6 @@ export class UnifiedUploadService {
     private readonly graphicDesignUploadService: GraphicDesignUploadService,
     private readonly storageService: StorageService,
     private readonly programRepository: ProgramRepository,
-    private readonly sessionMaterialRepository: SessionMaterialRepository,
     private readonly sessionMaterialService: SessionMaterialService,
     private readonly sessionRepository: SessionRepository,
   ) { }
@@ -207,7 +204,7 @@ export class UnifiedUploadService {
       uploadId,
       presignedUrl,
       filePath,
-      expiresIn: 900, // 15 minutes
+      expiresIn: 900,
     }
   }
 
@@ -507,12 +504,6 @@ export class UnifiedUploadService {
     }
   }
 
-  private async checkForDuplicate(hash: string, currentUploadId: string): Promise<boolean> {
-    const duplicates = await this.uploadRepository.findDuplicatesByHash(hash, currentUploadId)
-
-    return duplicates.length > 0
-  }
-
   private async checkFilenameBasedDuplicates(dto: GeneratePresignedUrlDto): Promise<void> {
     // Check for files with the same name in similar contexts
     const whereConditions = {
@@ -776,163 +767,5 @@ export class UnifiedUploadService {
     )
 
     return { deletedUploads, deletedFiles }
-  }
-
-  async uploadFile(
-    file: Express.Multer.File,
-    uploadDto: {
-      entityType: UploadEntityType
-      entityId: string
-      field: UploadField
-    },
-  ): Promise<PresignedUrlResponseDto> {
-    if (!file) {
-      throw new BadRequestException('No file provided')
-    }
-
-    // For direct file upload, we bypass the presigned URL and upload directly
-    const uploadId = uuidv7()
-    const uploadService = this.getServiceByFileType(file.originalname, file.mimetype)
-
-    if (!uploadService) {
-      throw new BadRequestException('Unsupported file type')
-    }
-
-    // Generate file path
-    const config = uploadService.getValidationConfig()
-    const timestamp = Date.now()
-    const fileExtension = file.originalname.split('.').pop()?.toLowerCase() || ''
-    const uniqueFileName = `${uploadId}_${timestamp}.${fileExtension}`
-    const filePath = `${config.storageLocation}/${uniqueFileName}`
-
-    // Create upload record
-    const uploadRecord = this.uploadRepository.create({
-      id: uploadId,
-      file_name: uniqueFileName,
-      original_file_name: file.originalname,
-      file_path: filePath,
-      file_type: file.mimetype,
-      file_size: file.size,
-      entity_type: uploadDto.entityType,
-      entity_id: uploadDto.entityId,
-      field: uploadDto.field,
-      status: UploadStatus.PENDING,
-      uploaded_at: new Date(),
-      extension: fileExtension,
-    })
-
-    await this.uploadRepository.save(uploadRecord)
-
-    // Validate file using the buffer
-    const validationResult = await this.validateFileBuffer(file.buffer, file.originalname)
-
-    if (!validationResult.isValid) {
-      await this.uploadRepository.update(uploadId, {
-        status: UploadStatus.REJECTED,
-        rejection_reason: validationResult.reason,
-      })
-      throw new BadRequestException(`File validation failed: ${validationResult.reason}`)
-    }
-
-    // Check for duplicates using hash
-    if (validationResult.hash) {
-      const isDuplicate = await this.checkForDuplicate(validationResult.hash, uploadId)
-      if (isDuplicate) {
-        this.logger.log(`File is duplicate, reusing existing file: ${uploadId}`)
-
-        // Get the original duplicate file
-        const originalFile = await this.uploadRepository.findOne({
-          where: {
-            file_hash: validationResult.hash,
-            status: UploadStatus.VALIDATED,
-          },
-        })
-
-        if (originalFile) {
-          // Mark current upload as validated using original file data
-          await this.uploadRepository.update(uploadId, {
-            status: UploadStatus.VALIDATED,
-            file_size: originalFile.file_size,
-            file_hash: validationResult.hash,
-            category: originalFile.category,
-            validated_at: new Date(),
-            file_path: originalFile.file_path,
-          })
-
-          this.logger.log(`Duplicate file handled successfully: ${uploadId}`)
-
-          return {
-            uploadId,
-            presignedUrl: '',
-            filePath: originalFile.file_path,
-            expiresIn: 0,
-          }
-        }
-      }
-    }
-
-    // Update with validation results
-    await this.uploadRepository.update(uploadId, {
-      status: UploadStatus.VALIDATED,
-      file_size: validationResult.fileSize || file.size,
-      file_hash: validationResult.hash || '',
-      category: validationResult.category,
-      extension: fileExtension,
-      validated_at: new Date(),
-    })
-
-    this.logger.log(`Direct upload validated successfully: ${uploadId}`)
-
-    return {
-      uploadId,
-      presignedUrl: '',
-      filePath,
-      expiresIn: 0,
-    }
-  }
-
-  private async validateFileBuffer(
-    buffer: Buffer,
-    fileName: string,
-  ): Promise<{
-    isValid: boolean
-    fileSize?: number
-    category?: FileCategory
-    reason?: string
-    hash?: string
-  }> {
-    const uploadService = this.getServiceByFileType(fileName, 'application/octet-stream')
-
-    if (!uploadService) {
-      return {
-        isValid: false,
-        reason: 'Unsupported file type',
-      }
-    }
-
-    // Generate hash
-    const hash = this.generateFileHash(buffer)
-    const fileSize = buffer.length
-    const config = uploadService.getValidationConfig()
-
-    // Check file size
-    if (fileSize > config.maxSizeBytes) {
-      return {
-        isValid: false,
-        fileSize,
-        reason: `File size ${fileSize} bytes exceeds limit of ${config.maxSizeBytes} bytes`,
-      }
-    }
-
-    return {
-      isValid: true,
-      fileSize,
-      category: config.category,
-      hash,
-    }
-  }
-
-  private generateFileHash(buffer: Buffer): string {
-    return createHash('sha256').update(buffer).digest('hex')
   }
 }
