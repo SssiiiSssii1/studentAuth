@@ -194,6 +194,7 @@ export class SessionService extends AbstractService<SessionEntity> {
     }
 
     let totalAffected = 0
+    const programsNeedingResequence = new Set<string>()
     for (const session of sessions) {
       this.logger.log(`Cleaning up uploads for session ${session.id} before deletion`)
 
@@ -211,9 +212,50 @@ export class SessionService extends AbstractService<SessionEntity> {
       // Call the parent's softDeleteBy method for this specific session
       const result = await super.softDeleteBy({ id: session.id })
       totalAffected += result.affected || 0
+
+      if (session.program_id) {
+        programsNeedingResequence.add(session.program_id)
+      }
+    }
+
+    for (const programId of programsNeedingResequence) {
+      try {
+        await this.resequenceSessionNumbers(programId)
+      } catch (error) {
+        this.logger.error(
+          `Failed to resequence sessions for program ${programId} after deletion`,
+          error,
+        )
+      }
     }
 
     return { affected: totalAffected }
+  }
+
+  /** Resequence session numbers to 1..N for a program. */
+  private async resequenceSessionNumbers(programId: string): Promise<void> {
+    const remainingSessions = await this.sessionRepository.find({
+      where: { program: { id: programId } },
+      order: { session_number: 'ASC' },
+    })
+
+    if (remainingSessions.length === 0) {
+      return
+    }
+
+    let expectedNumber = 1
+    let hasChanges = false
+    for (const session of remainingSessions) {
+      if (session.session_number !== expectedNumber) {
+        session.session_number = expectedNumber
+        hasChanges = true
+      }
+      expectedNumber += 1
+    }
+
+    if (hasChanges) {
+      await this.sessionRepository.save(remainingSessions)
+    }
   }
 
   private async validateProgramExists(programId: string): Promise<ProgramEntity> {
