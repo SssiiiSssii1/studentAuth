@@ -49,9 +49,9 @@ export class FileItemSchema {
 }
 
 /**
- * Schema class for Swagger documentation of SessionMaterialResponse
+ * Schema class for Swagger documentation of embedded Session Material within Session response
  */
-export class SessionMaterialResponseSchema {
+export class SessionMaterialEmbeddedSchema {
   @ApiProperty({
     example: '123e4567-e89b-12d3-a456-426614174000',
     description: 'Session material unique identifier',
@@ -134,8 +134,8 @@ export class SessionResponseSchema {
   })
   program_id: string
 
-  @ApiProperty({ type: () => SessionMaterialResponseSchema })
-  session_material: SessionMaterialResponseSchema;
+  @ApiProperty({ type: () => SessionMaterialEmbeddedSchema })
+  session_material: SessionMaterialEmbeddedSchema;
 
   @ApiProperty({
     example: '2024-01-15T10:30:00Z',
