@@ -215,14 +215,14 @@ export class CustomConfigService {
   }
 
   getSmtpUser(): string {
-    const user = this.configService.get<string>('SMTP_USER');
-    if (!user) throw new Error('SMTP_USER environment variable is required');
+    const user = this.configService.get<string>('SMTP_USER', '');
+    if (!user && !this.isDev()) throw new Error('SMTP_USER environment variable is required');
     return user;
   }
 
   getSmtpPass(): string {
-    const pass = this.configService.get<string>('SMTP_PASS');
-    if (!pass) throw new Error('SMTP_PASS environment variable is required');
+    const pass = this.configService.get<string>('SMTP_PASS', '');
+    if (!pass && !this.isDev()) throw new Error('SMTP_PASS environment variable is required');
     return pass;
   }
 
