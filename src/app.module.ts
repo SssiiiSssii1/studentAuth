@@ -34,10 +34,10 @@ import { GradesModule } from './modules/grades/grades.module'
       provide: APP_FILTER,
       useClass: GlobalExceptionFilter,
     },
-    // {
-    //   provide: APP_GUARD,
-    //   useClass: AccessTokenGuard,
-    // },
+    {
+      provide: APP_GUARD,
+      useClass: AccessTokenGuard,
+    },
   ],
 })
 export class AppModule { }
