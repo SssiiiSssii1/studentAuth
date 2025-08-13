@@ -2,9 +2,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
 import { AssignmentService } from '../services/assignment.service';
-import { AssignmentRepo } from '../Repositories/assignment.repo';
-import { assignmentDTO } from '../DTOs/assignment.dto';
-import { UpdateAssDto } from '../DTOs/update-assignment.dto';
+import { AssignmentRepo } from '../repositories/assignment.repository';
+import { assignmentDTO } from '../dtos/create-assignment.dto';
+import { UpdateAssDto } from '../dtos/update-assignment.dto';
 import { AssignmentEntity } from '../entities/assignment.entity';
 
 describe('AssignmentService', () => {

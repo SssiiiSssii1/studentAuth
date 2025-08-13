@@ -6,7 +6,7 @@ export class CustomConfigService {
   constructor(private configService: ConfigService) { }
 
   isDev(): boolean {
-    return this.getNodeEnv() === 'development'
+    return this.getAppEnv() !== 'PROD'
   }
 
   get<T>(key: string, def?: T): T {
@@ -39,7 +39,6 @@ export class CustomConfigService {
   // Database Configuration - No defaults for security
   getDbHost(): string {
     const host = this.configService.get<string>('DB_HOST')
-    console.log('host', host)
     if (!host) {
       throw new Error('DB_HOST environment variable is required')
     }
@@ -233,14 +232,38 @@ export class CustomConfigService {
     return from;
   }
 
-  // Discord Configuration
-  getDiscordWebhookUrl(): string {
-    const webhookUrl = this.configService.get<string>('DISCORD_WEBHOOK_URL');
-    if (!webhookUrl) {
-      throw new Error('DISCORD_WEBHOOK_URL environment variable is required');
-    }
-    return webhookUrl;
+  // Cookies Configuration
+  getCookiesDomain(): string | undefined {
+    return this.configService.get<string>('COOKIES_DOMAIN');
   }
 
+  // Cookies Configuration
+  getAllowedOrigins(): string[] | undefined {
+    const origins = this.configService.get<string>('ALLOWED_ORIGINS');
+    if (!origins) return undefined;
+    return origins.split(',');
+  }
 
+  getAccessTokenExpiryMs(): number {
+    const expiresIn = this.getJwtExpiresIn();
+    return this.convertExpiryToMs(expiresIn);
+  }
+
+  getRefreshTokenExpiryMs(): number {
+    const expiresIn = this.getRefreshExpiresIn();
+    return this.convertExpiryToMs(expiresIn);
+  }
+
+  private convertExpiryToMs(expiry: string): number {
+    const unit = expiry.slice(-1);
+    const value = parseInt(expiry.slice(0, -1));
+
+    switch (unit) {
+      case 's': return value * 1000;
+      case 'm': return value * 60 * 1000;
+      case 'h': return value * 60 * 60 * 1000;
+      case 'd': return value * 24 * 60 * 60 * 1000;
+      default: throw new Error(`Invalid expiry format: ${expiry}. Use formats like '15m', '1h', '7d'`);
+    }
+  }
 }

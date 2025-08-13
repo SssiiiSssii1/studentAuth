@@ -1,92 +1,91 @@
-import { ApiProperty, ApiPropertyOptional, ApiTags } from '@nestjs/swagger';
-import { IsNumber, Min, Max, IsNotEmpty } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { IsNotEmpty, IsNumber, Max, Min } from 'class-validator'
 
-@ApiTags('Grades')
 export class GradeResponseDto {
     @ApiProperty({
         example: 'grade-uuid-123',
-        description: 'Unique identifier for the grade'
+        description: 'Unique identifier for the grade',
     })
-    id: string;
+    id: string
 
     @ApiProperty({
         example: 85,
         description: 'Grade percentage (0-100)',
         minimum: 0,
         maximum: 100,
-        type: 'integer'
+        type: 'integer',
     })
     @IsNotEmpty()
     @IsNumber({ maxDecimalPlaces: 0 })
     @Min(0)
     @Max(100)
-    gradePercentage: number;
+    gradePercentage: number
 
     @ApiPropertyOptional({
         example: 'Excellent work! Well-structured code and comprehensive documentation.',
-        description: 'Detailed feedback from the grader'
+        description: 'Detailed feedback from the grader',
     })
-    feedback?: string;
+    feedback?: string
 
     @ApiProperty({
         example: 'graded',
         description: 'Status of the grade',
-        enum: ['fail', 'graded', 'not-submitted']
+        enum: ['fail', 'graded', 'not-submitted'],
     })
-    status: string;
+    status: string
 
     @ApiProperty({
         example: 'assignment-uuid-456',
-        description: 'ID of the assignment being graded'
+        description: 'ID of the assignment being graded',
     })
-    assignmentId: string;
+    assignmentId: string
 
     @ApiProperty({
         example: 'student-uuid-789',
-        description: 'ID of the student who received this grade'
+        description: 'ID of the student who received this grade',
     })
-    studentId: string;
+    studentId: string
 
     @ApiProperty({
         example: 'instructor-uuid-123',
-        description: 'ID of the instructor who graded the assignment'
+        description: 'ID of the instructor who graded the assignment',
     })
-    gradedById: string;
+    gradedById: string
 
     @ApiProperty({
         example: '2024-01-15T10:30:00.000Z',
         description: 'Date and time when the grade was assigned',
         type: 'string',
-        format: 'date-time'
+        format: 'date-time',
     })
-    gradeAt: Date;
+    gradeAt: Date
 
     @ApiProperty({
         example: '2024-01-15T10:00:00.000Z',
         description: 'Date and time when the grade was created',
         type: 'string',
-        format: 'date-time'
+        format: 'date-time',
     })
-    created_at: Date;
+    created_at: Date
 
     @ApiProperty({
         example: '2024-01-15T10:30:00.000Z',
         description: 'Date and time when the grade was last updated',
         type: 'string',
-        format: 'date-time'
+        format: 'date-time',
     })
-    updated_at: Date;
+    updated_at: Date
 }
 
 export class StandardApiResponseDto {
     @ApiProperty({
         example: 'Operation completed successfully',
-        description: 'Response message'
+        description: 'Response message',
     })
-    message: string;
+    message: string
 
     @ApiProperty({
-        description: 'Response data'
+        description: 'Response data',
     })
-    data: any;
+    data: any
 }

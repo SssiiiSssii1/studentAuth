@@ -1,8 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm'
-import { AbstractEntity } from '../../../common/abstract/abstract-entity'
 import { AssignmentEntity } from '@src/modules/assignments/entities/assignment.entity'
 import { StudentEntity } from '@src/modules/students/entities/student.entity'
+import { Column, Entity, JoinColumn, ManyToOne } from 'typeorm'
+import { AbstractEntity } from '../../../common/abstract/abstract-entity'
 
 @Entity('assignment_submission')
 export class AssignmentSubmissionEntity extends AbstractEntity {
@@ -15,7 +15,7 @@ export class AssignmentSubmissionEntity extends AbstractEntity {
 
     @ApiPropertyOptional({
         description: 'Assignment this submission belongs to',
-        type: () => AssignmentEntity
+        type: () => AssignmentEntity,
     })
     @ManyToOne(() => AssignmentEntity, assignment => assignment.submissions, { nullable: false })
     @JoinColumn({ name: 'assignment_id' })
@@ -30,7 +30,7 @@ export class AssignmentSubmissionEntity extends AbstractEntity {
 
     @ApiPropertyOptional({
         description: 'Student who submitted this assignment',
-        type: () => StudentEntity
+        type: () => StudentEntity,
     })
     @ManyToOne(() => StudentEntity, student => student.submissions, { nullable: false })
     @JoinColumn({ name: 'student_id' })
@@ -42,14 +42,14 @@ export class AssignmentSubmissionEntity extends AbstractEntity {
                 filename: 'project_report.pdf',
                 url: 'https://storage.example.com/files/project_report.pdf',
                 size: 2048576,
-                type: 'application/pdf'
+                type: 'application/pdf',
             },
             {
                 filename: 'source_code.zip',
                 url: 'https://storage.example.com/files/source_code.zip',
                 size: 15728640,
-                type: 'application/zip'
-            }
+                type: 'application/zip',
+            },
         ],
         description: 'Submission files information stored as JSON',
     })
@@ -69,5 +69,4 @@ export class AssignmentSubmissionEntity extends AbstractEntity {
     })
     @Column({ type: 'text', nullable: true })
     comment?: string
-
-} 
+}

@@ -1,11 +1,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { v7 as uuidv7 } from 'uuid';
-import { GradesService } from '../Services/grades.service';
-import { GradesRepo } from '../Repos/grades.repo';
-import { GradesDTO } from '../DTOs/grades.dto';
-import { UpdateGradeDTO } from '../DTOs/updateGrade.dto';
-import { GradesEntity } from '../Entities/grades.entity';
+import { GradesService } from '../services/grades.service';
+import { GradesRepo } from '../repositories/grades.repository';
+import { GradesDTO } from '../dtos/grades.dto';
+import { UpdateGradeDTO } from '../dtos/updateGrade.dto';
+import { GradesEntity } from '../entities/grades.entity';
 
 describe('GradesService', () => {
     let service: GradesService;

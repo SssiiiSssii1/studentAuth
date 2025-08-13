@@ -41,4 +41,4 @@ export class CreateStudentDto {
     @MinLength(8)
     @MaxLength(255)
     password: string
-} 
+}

@@ -13,7 +13,7 @@ import { ScheduledSessionEntity } from '@modules/scheduled-sessions/entities/sch
 import { ScheduledProgramEntity } from '@modules/scheduled-programs/entities/scheduled-program.entity'
 import { ProgramEntity } from '@modules/programs/entities/program.entity'
 import { InstructorEntity } from '@modules/instructors/entities/instructor.entity'
-import { GradesEntity } from '@modules/Grades/Entities/grades.entity'
+import { GradesEntity } from '@src/modules/grades/entities/grades.entity'
 import { AssignmentSubmissionEntity } from '@modules/assignment-submissions/entities/assignment-submission.entity'
 import { AnnouncementEntity } from '@modules/announcements/entities/announcement.entity'
 import { AssignmentEntity } from '@modules/assignments/entities/assignment.entity'

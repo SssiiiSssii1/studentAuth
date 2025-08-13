@@ -1,9 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
-import { Column, Entity, ManyToMany, JoinTable, OneToMany } from 'typeorm'
-import { AbstractEntity } from '../../../common/abstract/abstract-entity'
-import { GradesEntity } from '@src/modules/Grades/Entities/grades.entity'
+import { GradesEntity } from '@src/modules/grades/entities/grades.entity'
 import { AssignmentSubmissionEntity } from '@src/modules/assignment-submissions/entities/assignment-submission.entity'
-import { ScheduledProgramEntity } from '@src/modules/scheduled-programs/entities/scheduled-program.entity'
+import { Column, Entity, OneToMany } from 'typeorm'
+import { AbstractEntity } from '../../../common/abstract/abstract-entity'
 
 @Entity('students')
 export class StudentEntity extends AbstractEntity {
@@ -95,18 +94,15 @@ export class StudentEntity extends AbstractEntity {
 
     @ApiPropertyOptional({
         description: 'Grades received by this student',
-        type: () => [GradesEntity]
+        type: () => [GradesEntity],
     })
     @OneToMany(() => GradesEntity, grade => grade.student)
     grades: GradesEntity[]
 
     @ApiPropertyOptional({
         description: 'Assignment submissions by this student',
-        type: () => [AssignmentSubmissionEntity]
+        type: () => [AssignmentSubmissionEntity],
     })
     @OneToMany(() => AssignmentSubmissionEntity, submission => submission.student)
     submissions: AssignmentSubmissionEntity[]
-
-
-
-} 
+}

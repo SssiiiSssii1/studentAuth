@@ -1,18 +1,18 @@
-import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException, ConflictException } from '@nestjs/common';
-import { v7 as uuidv7 } from 'uuid';
-import { AssignmentSubmissionService } from '../services/assignment-submission.service';
-import { AssignmentSubmissionRepository } from '../repositories/assignment-submission.repository';
-import { CreateAssignmentSubmissionDto, SubmissionFileDto } from '../dtos/assignment-submission.dto';
-import { AssignmentSubmissionEntity } from '../entities/assignment-submission.entity';
+import { ConflictException, NotFoundException } from '@nestjs/common'
+import { Test, TestingModule } from '@nestjs/testing'
+import { v7 as uuidv7 } from 'uuid'
+import { CreateAssignmentSubmissionDto, SubmissionFileDto } from '../dtos/assignment-submission.dto'
+import { AssignmentSubmissionEntity } from '../entities/assignment-submission.entity'
+import { AssignmentSubmissionRepository } from '../repositories/assignment-submission.repository'
+import { AssignmentSubmissionService } from '../services/assignment-submission.service'
 
 describe('AssignmentSubmissionService', () => {
-    let service: AssignmentSubmissionService;
-    let mockRepository: any;
+    let service: AssignmentSubmissionService
+    let mockRepository: any
 
-    const mockSubmissionId = uuidv7();
-    const mockAssignmentId = uuidv7();
-    const mockStudentId = uuidv7();
+    const mockSubmissionId = uuidv7()
+    const mockAssignmentId = uuidv7()
+    const mockStudentId = uuidv7()
 
     const mockSubmissionFiles: SubmissionFileDto[] = [
         {
@@ -27,7 +27,7 @@ describe('AssignmentSubmissionService', () => {
             size: 15728640,
             type: 'application/zip',
         },
-    ];
+    ]
 
     const mockSubmissionEntity: AssignmentSubmissionEntity = {
         id: mockSubmissionId,
@@ -40,7 +40,7 @@ describe('AssignmentSubmissionService', () => {
         updated_at: new Date(),
         assignment: {} as any,
         student: {} as any,
-    };
+    }
 
     beforeEach(async () => {
         mockRepository = {
@@ -54,7 +54,7 @@ describe('AssignmentSubmissionService', () => {
             create: jest.fn(),
             findOneBy: jest.fn(),
             update: jest.fn(),
-        };
+        }
 
         const module: TestingModule = await Test.createTestingModule({
             providers: [
@@ -64,14 +64,14 @@ describe('AssignmentSubmissionService', () => {
                     useValue: mockRepository,
                 },
             ],
-        }).compile();
+        }).compile()
 
-        service = module.get<AssignmentSubmissionService>(AssignmentSubmissionService);
-    });
+        service = module.get<AssignmentSubmissionService>(AssignmentSubmissionService)
+    })
 
     afterEach(() => {
-        jest.clearAllMocks();
-    });
+        jest.clearAllMocks()
+    })
 
     describe('createSubmission', () => {
         it('should create a submission successfully', async () => {
@@ -81,23 +81,23 @@ describe('AssignmentSubmissionService', () => {
                 submission_files: mockSubmissionFiles,
                 submitted_at: new Date('2024-01-15T14:30:00Z'),
                 comment: 'This is my assignment submission',
-            };
+            }
 
-            mockRepository.createSubmission.mockResolvedValue(mockSubmissionEntity);
+            mockRepository.createSubmission.mockResolvedValue(mockSubmissionEntity)
 
-            const result = await service.createSubmission(createDto);
+            const result = await service.createSubmission(createDto)
 
-            expect(mockRepository.createSubmission).toHaveBeenCalledWith(createDto);
-            expect(result).toEqual(mockSubmissionEntity);
-        });
-    });
+            expect(mockRepository.createSubmission).toHaveBeenCalledWith(createDto)
+            expect(result).toEqual(mockSubmissionEntity)
+        })
+    })
 
     describe('findAllSubmissions', () => {
         it('should return all submissions with relations', async () => {
-            const mockSubmissions = [mockSubmissionEntity];
-            mockRepository.find.mockResolvedValue(mockSubmissions);
+            const mockSubmissions = [mockSubmissionEntity]
+            mockRepository.find.mockResolvedValue(mockSubmissions)
 
-            const result = await service.findAllSubmissions();
+            const result = await service.findAllSubmissions()
 
             expect(mockRepository.find).toHaveBeenCalledWith({
                 select: {
@@ -109,71 +109,71 @@ describe('AssignmentSubmissionService', () => {
                     },
                 },
                 relations: ['assignment', 'student'],
-            });
-            expect(result).toEqual(mockSubmissions);
-        });
-    });
+            })
+            expect(result).toEqual(mockSubmissions)
+        })
+    })
 
     describe('findSubmissionById', () => {
         it('should find submission by id', async () => {
-            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity);
+            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity)
 
-            const result = await service.findSubmissionById(mockSubmissionId);
+            const result = await service.findSubmissionById(mockSubmissionId)
 
             expect(mockRepository.findOne).toHaveBeenCalledWith({
                 where: { id: mockSubmissionId },
                 relations: ['assignment', 'student'],
-            });
-            expect(result).toEqual(mockSubmissionEntity);
-        });
+            })
+            expect(result).toEqual(mockSubmissionEntity)
+        })
 
         it('should return null when submission not found', async () => {
-            mockRepository.findOne.mockResolvedValue(null);
+            mockRepository.findOne.mockResolvedValue(null)
 
-            const result = await service.findSubmissionById(mockSubmissionId);
+            const result = await service.findSubmissionById(mockSubmissionId)
 
-            expect(result).toBeNull();
-        });
-    });
+            expect(result).toBeNull()
+        })
+    })
 
     describe('findSubmissionsByAssignment', () => {
         it('should find submissions by assignment id', async () => {
-            const mockSubmissions = [mockSubmissionEntity];
-            mockRepository.find.mockResolvedValue(mockSubmissions);
+            const mockSubmissions = [mockSubmissionEntity]
+            mockRepository.find.mockResolvedValue(mockSubmissions)
 
-            const result = await service.findSubmissionsByAssignment(mockAssignmentId);
+            const result = await service.findSubmissionsByAssignment(mockAssignmentId)
 
             expect(mockRepository.find).toHaveBeenCalledWith({
                 where: { assignment_id: mockAssignmentId },
                 relations: ['assignment', 'student'],
-            });
-            expect(result).toEqual(mockSubmissions);
-        });
-    });
+            })
+            expect(result).toEqual(mockSubmissions)
+        })
+    })
 
     describe('findSubmissionsByStudent', () => {
         it('should find submissions by student id', async () => {
-            const mockSubmissions = [mockSubmissionEntity];
-            mockRepository.find.mockResolvedValue(mockSubmissions);
+            const mockSubmissions = [mockSubmissionEntity]
+            mockRepository.find.mockResolvedValue(mockSubmissions)
 
-            const result = await service.findSubmissionsByStudent(mockStudentId);
+            const result = await service.findSubmissionsByStudent(mockStudentId)
 
             expect(mockRepository.find).toHaveBeenCalledWith({
                 where: { student_id: mockStudentId },
                 relations: ['assignment', 'student'],
-            });
-            expect(result).toEqual(mockSubmissions);
-        });
-    });
+            })
+            expect(result).toEqual(mockSubmissions)
+        })
+    })
 
     describe('findSubmissionByAssignmentAndStudent', () => {
         it('should find submission by assignment and student id', async () => {
-            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity);
+            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity)
 
             const result = await service.findSubmissionByAssignmentAndStudent(
                 mockAssignmentId,
-                mockStudentId
-            );
+                mockStudentId,
+            )
 
             expect(mockRepository.findOne).toHaveBeenCalledWith({
                 where: {
@@ -181,45 +181,45 @@ describe('AssignmentSubmissionService', () => {
                     student_id: mockStudentId,
                 },
                 relations: ['assignment', 'student'],
-            });
-            expect(result).toEqual(mockSubmissionEntity);
-        });
+            })
+            expect(result).toEqual(mockSubmissionEntity)
+        })
 
         it('should return null when submission not found', async () => {
-            mockRepository.findOne.mockResolvedValue(null);
+            mockRepository.findOne.mockResolvedValue(null)
 
             const result = await service.findSubmissionByAssignmentAndStudent(
                 mockAssignmentId,
-                mockStudentId
-            );
+                mockStudentId,
+            )
 
-            expect(result).toBeNull();
-        });
-    });
+            expect(result).toBeNull()
+        })
+    })
 
     describe('checkIfStudentSubmittedAssignment', () => {
         it('should return true when student has submitted assignment', async () => {
-            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity);
+            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity)
 
             const result = await service.checkIfStudentSubmittedAssignment(
                 mockAssignmentId,
-                mockStudentId
-            );
+                mockStudentId,
+            )
 
-            expect(result).toBe(true);
-        });
+            expect(result).toBe(true)
+        })
 
         it('should return false when student has not submitted assignment', async () => {
-            mockRepository.findOne.mockResolvedValue(null);
+            mockRepository.findOne.mockResolvedValue(null)
 
             const result = await service.checkIfStudentSubmittedAssignment(
                 mockAssignmentId,
-                mockStudentId
-            );
+                mockStudentId,
+            )
 
-            expect(result).toBe(false);
-        });
-    });
+            expect(result).toBe(false)
+        })
+    })
 
     describe('viewSubmissionsByAssignment', () => {
         it('should return submissions view data for an assignment', async () => {
@@ -233,56 +233,56 @@ describe('AssignmentSubmissionService', () => {
                     grade: '85/100',
                     status: 'Pass',
                 },
-            ];
+            ]
 
-            mockRepository.viewSubmissionsByAssignment.mockResolvedValue(mockSubmissionsView);
+            mockRepository.viewSubmissionsByAssignment.mockResolvedValue(mockSubmissionsView)
 
-            const result = await service.viewSubmissionsByAssignment(mockAssignmentId);
+            const result = await service.viewSubmissionsByAssignment(mockAssignmentId)
 
-            expect(mockRepository.viewSubmissionsByAssignment).toHaveBeenCalledWith(mockAssignmentId);
-            expect(result).toEqual(mockSubmissionsView);
-        });
-    });
+            expect(mockRepository.viewSubmissionsByAssignment).toHaveBeenCalledWith(mockAssignmentId)
+            expect(result).toEqual(mockSubmissionsView)
+        })
+    })
 
     describe('deleteSubmission', () => {
         it('should delete submission successfully when not graded', async () => {
-            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity);
-            mockRepository.isSubmissionGraded.mockResolvedValue(false);
-            mockRepository.delete.mockResolvedValue({ affected: 1 });
+            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity)
+            mockRepository.isSubmissionGraded.mockResolvedValue(false)
+            mockRepository.delete.mockResolvedValue({ affected: 1 })
 
-            await service.deleteSubmission(mockSubmissionId);
+            await service.deleteSubmission(mockSubmissionId)
 
             expect(mockRepository.findOne).toHaveBeenCalledWith({
                 where: { id: mockSubmissionId },
                 relations: ['assignment', 'student'],
-            });
+            })
             expect(mockRepository.isSubmissionGraded).toHaveBeenCalledWith(
                 mockSubmissionEntity.assignment_id,
-                mockSubmissionEntity.student_id
-            );
-            expect(mockRepository.delete).toHaveBeenCalledWith(mockSubmissionId);
-        });
+                mockSubmissionEntity.student_id,
+            )
+            expect(mockRepository.delete).toHaveBeenCalledWith(mockSubmissionId)
+        })
 
         it('should throw NotFoundException when submission not found', async () => {
-            mockRepository.findOne.mockResolvedValue(null);
+            mockRepository.findOne.mockResolvedValue(null)
 
             await expect(service.deleteSubmission(mockSubmissionId)).rejects.toThrow(
-                new NotFoundException('Submission not found')
-            );
+                new NotFoundException('Submission not found'),
+            )
 
-            expect(mockRepository.isSubmissionGraded).not.toHaveBeenCalled();
-            expect(mockRepository.delete).not.toHaveBeenCalled();
-        });
+            expect(mockRepository.isSubmissionGraded).not.toHaveBeenCalled()
+            expect(mockRepository.delete).not.toHaveBeenCalled()
+        })
 
         it('should throw ConflictException when trying to delete graded submission', async () => {
-            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity);
-            mockRepository.isSubmissionGraded.mockResolvedValue(true);
+            mockRepository.findOne.mockResolvedValue(mockSubmissionEntity)
+            mockRepository.isSubmissionGraded.mockResolvedValue(true)
 
             await expect(service.deleteSubmission(mockSubmissionId)).rejects.toThrow(
-                new ConflictException('Cannot delete graded submission')
-            );
+                new ConflictException('Cannot delete graded submission'),
+            )
 
-            expect(mockRepository.delete).not.toHaveBeenCalled();
-        });
-    });
-});
+            expect(mockRepository.delete).not.toHaveBeenCalled()
+        })
+    })
+})

@@ -1,11 +1,22 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { Type } from 'class-transformer'
-import { IsOptional, IsDate, IsArray, IsNotEmpty, IsUUID, IsString, ValidateNested, IsUrl, IsNumber, IsPositive, MaxLength } from 'class-validator'
+import {
+    IsArray,
+    IsNotEmpty,
+    IsNumber,
+    IsOptional,
+    IsPositive,
+    IsString,
+    IsUrl,
+    IsUUID,
+    MaxLength,
+    ValidateNested,
+} from 'class-validator'
 
 export class SubmissionFileDto {
     @ApiProperty({
         example: 'project_report.pdf',
-        description: 'Name of the uploaded file'
+        description: 'Name of the uploaded file',
     })
     @IsString()
     @IsNotEmpty()
@@ -14,7 +25,7 @@ export class SubmissionFileDto {
 
     @ApiProperty({
         example: 'https://storage.example.com/files/project_report.pdf',
-        description: 'URL to the uploaded file'
+        description: 'URL to the uploaded file',
     })
     @IsUrl()
     @IsNotEmpty()
@@ -22,7 +33,7 @@ export class SubmissionFileDto {
 
     @ApiProperty({
         example: 2048576,
-        description: 'File size in bytes'
+        description: 'File size in bytes',
     })
     @IsNumber()
     @IsPositive()
@@ -30,7 +41,7 @@ export class SubmissionFileDto {
 
     @ApiProperty({
         example: 'application/pdf',
-        description: 'MIME type of the file'
+        description: 'MIME type of the file',
     })
     @IsString()
     @IsNotEmpty()
@@ -54,24 +65,15 @@ export class CreateAssignmentSubmissionDto {
     @IsNotEmpty()
     student_id: string
 
-
     @ApiPropertyOptional({
         description: 'Submission files information',
-        type: [SubmissionFileDto]
+        type: [SubmissionFileDto],
     })
     @IsOptional()
     @IsArray()
     @ValidateNested({ each: true })
     @Type(() => SubmissionFileDto)
     submission_files?: SubmissionFileDto[]
-
-    @ApiProperty({
-        example: '2024-01-15T14:30:00Z',
-        description: 'Date and time when the assignment was submitted',
-    })
-    @IsDate()
-    @Type(() => Date)
-    submitted_at: Date
 
     @ApiPropertyOptional({
         example: 'This is a comment on the assignment submission',
@@ -81,8 +83,6 @@ export class CreateAssignmentSubmissionDto {
     @IsOptional()
     comment?: string
 }
-
-
 
 export class SubmissionResponseDto {
     @ApiProperty({ example: 'submission-uuid-123' })
@@ -121,7 +121,7 @@ export class SubmissionViewDto {
     submittedAt: Date
 
     @ApiProperty({
-        example: [{ name: 'report.pdf', url: 'http://example.com/files/report.pdf', type: 'pdf' }]
+        example: [{ name: 'report.pdf', url: 'http://example.com/files/report.pdf', type: 'pdf' }],
     })
     fileUrl: any[]
 
@@ -134,8 +134,7 @@ export class SubmissionViewDto {
     @ApiProperty({
         example: 'Pass',
         enum: ['Pass', 'Fail', 'Submitted (Not Graded)'],
-        description: 'Status of the submission'
+        description: 'Status of the submission',
     })
     status: string
 }
-

@@ -1,6 +1,6 @@
-import { IsString, IsDate, IsOptional } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
-import { ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiPropertyOptional } from '@nestjs/swagger'
+import { Transform, Type } from 'class-transformer'
+import { IsDate, IsOptional, IsString } from 'class-validator'
 
 export class UpdateAssDto {
   @ApiPropertyOptional({
@@ -11,7 +11,7 @@ export class UpdateAssDto {
   @IsOptional()
   @IsString()
   @Transform(({ value }: { value: string }) => value?.trim()?.toLowerCase())
-  title?: string;
+  title?: string
 
   @ApiPropertyOptional({
     example: 'Updated requirements for the assignment',
@@ -19,7 +19,7 @@ export class UpdateAssDto {
   })
   @IsOptional()
   @IsString()
-  requirements?: string;
+  requirements?: string
 
   @ApiPropertyOptional({
     example: '2024-01-15T23:59:59.000Z',
@@ -30,7 +30,7 @@ export class UpdateAssDto {
   @IsOptional()
   @Type(() => Date)
   @IsDate()
-  endDate?: Date;
+  endDate?: Date
 
   @ApiPropertyOptional({
     example: '2024-01-01T00:00:00.000Z',
@@ -41,7 +41,5 @@ export class UpdateAssDto {
   @IsOptional()
   @Type(() => Date)
   @IsDate()
-  startDate?: Date;
-
-
+  startDate?: Date
 }

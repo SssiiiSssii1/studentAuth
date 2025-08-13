@@ -1,20 +1,22 @@
-import { Module } from '@nestjs/common'
+import { Module, forwardRef } from '@nestjs/common'
 import { TypeOrmModule } from '@nestjs/typeorm'
-import { AssignmentSubmissionEntity } from './entities/assignment-submission.entity'
-import { AssignmentSubmissionController } from './controllers/assignment-submission.controller'
-import { AssignmentSubmissionService } from './services/assignment-submission.service'
-import { AssignmentSubmissionRepository } from './repositories/assignment-submission.repository'
 import { AssignmentModule } from '../assignments/assignments.module'
+import { GradesModule } from '../grades/grades.module'
 import { StudentsModule } from '../students/students.module'
+import { AssignmentSubmissionController } from './controllers/assignment-submission.controller'
+import { AssignmentSubmissionEntity } from './entities/assignment-submission.entity'
+import { AssignmentSubmissionRepository } from './repositories/assignment-submission.repository'
+import { AssignmentSubmissionService } from './services/assignment-submission.service'
 
 @Module({
     imports: [
         TypeOrmModule.forFeature([AssignmentSubmissionEntity]),
-        AssignmentModule,
-        StudentsModule
+        forwardRef(() => AssignmentModule),
+        StudentsModule,
+        forwardRef(() => GradesModule),
     ],
-    exports: [TypeOrmModule, AssignmentSubmissionRepository],
+    exports: [TypeOrmModule, AssignmentSubmissionRepository, AssignmentSubmissionService],
     controllers: [AssignmentSubmissionController],
     providers: [AssignmentSubmissionService, AssignmentSubmissionRepository],
 })
-export class AssignmentSubmissionModule { } 
+export class AssignmentSubmissionModule { }

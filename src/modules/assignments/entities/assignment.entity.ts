@@ -1,79 +1,80 @@
-import { AbstractEntity } from "@src/common";
-import { GradesEntity } from "@src/modules/Grades/Entities/grades.entity";
-import { InstructorEntity } from "@src/modules/instructors/entities/instructor.entity";
-import { ScheduledProgramEntity } from "@src/modules/scheduled-programs/entities/scheduled-program.entity";
-import { AssignmentSubmissionEntity } from "@src/modules/assignment-submissions/entities/assignment-submission.entity";
-import { Column, Entity, JoinColumn, ManyToOne, OneToMany, RelationId } from "typeorm";
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { AbstractEntity } from '@src/common'
+import { AssignmentSubmissionEntity } from '@src/modules/assignment-submissions/entities/assignment-submission.entity'
+import { GradesEntity } from '@src/modules/grades/entities/grades.entity'
+import { InstructorEntity } from '@src/modules/instructors/entities/instructor.entity'
+import { ScheduledProgramEntity } from '@src/modules/scheduled-programs/entities/scheduled-program.entity'
+import { Column, Entity, JoinColumn, ManyToOne, OneToMany, RelationId } from 'typeorm'
 
 @Entity('assignments')
 export class AssignmentEntity extends AbstractEntity {
     @ApiProperty({
         example: 'Final Project Assignment',
-        description: 'Title of the assignment'
+        description: 'Title of the assignment',
     })
     @Column({ unique: true })
-    title: string;
+    title: string
 
     @ApiProperty({
         example: 'Must include user authentication, database integration, and responsive design',
-        description: 'Specific requirements and criteria for the assignment'
+        description: 'Specific requirements and criteria for the assignment',
     })
     @Column({ type: 'text' })
-    requirements: string;
+    requirements: string
 
     @ApiProperty({
         example: '2024-01-15T23:59:59.000Z',
-        description: 'Assignment due date and time'
+        description: 'Assignment due date and time',
     })
     @Column({ type: 'timestamp' })
-    endDate: Date;
+    endDate: Date
 
     @ApiProperty({
         example: '2024-01-01T00:00:00.000Z',
-        description: 'Assignment start date and time'
+        description: 'Assignment start date and time',
     })
     @Column({ type: 'timestamp' })
-    startDate: Date;
+    startDate: Date
 
     @ApiPropertyOptional({
         description: 'Scheduled program this assignment belongs to',
-        type: () => ScheduledProgramEntity
+        type: () => ScheduledProgramEntity,
     })
-    @ManyToOne(() => ScheduledProgramEntity, scheduledProgram => scheduledProgram.assignments, { nullable: false })
+    @ManyToOne(() => ScheduledProgramEntity, scheduledProgram => scheduledProgram.assignments, {
+        nullable: false,
+    })
     @JoinColumn({ name: 'scheduledProgramId' })
-    scheduledProgram: ScheduledProgramEntity;
+    scheduledProgram: ScheduledProgramEntity
 
     @RelationId((assignment: AssignmentEntity) => assignment.scheduledProgram)
-    scheduledProgramId: string;
+    scheduledProgramId: string
 
     @ApiPropertyOptional({
         description: 'Instructor who created this assignment',
-        type: () => InstructorEntity
+        type: () => InstructorEntity,
     })
     @ManyToOne(() => InstructorEntity, instructor => instructor.assignments, { nullable: false })
     @JoinColumn({ name: 'createdById' })
-    createdBy: InstructorEntity;
+    createdBy: InstructorEntity
 
     @ApiProperty({
         example: 'instructor-uuid-123',
-        description: 'ID of the instructor who created the assignment'
+        description: 'ID of the instructor who created the assignment',
     })
     @RelationId((assignment: AssignmentEntity) => assignment.createdBy)
-    createdById: string;
-
+    createdById: string
 
     @ApiPropertyOptional({
         description: 'Grades associated with this assignment',
-        type: () => [GradesEntity]
+        type: () => [GradesEntity],
     })
     @OneToMany(() => GradesEntity, grade => grade.assignment)
-    grades: GradesEntity[];
+    grades: GradesEntity[]
 
     @ApiPropertyOptional({
         description: 'Submissions for this assignment',
-        type: () => [AssignmentSubmissionEntity]
+        type: () => [AssignmentSubmissionEntity],
     })
     @OneToMany(() => AssignmentSubmissionEntity, submission => submission.assignment)
-    submissions: AssignmentSubmissionEntity[];
+    submissions: AssignmentSubmissionEntity[]
 }

@@ -2,9 +2,9 @@ import { Injectable, Logger } from '@nestjs/common'
 import { DeepPartial, FindManyOptions, FindOptionsSelect, FindOptionsWhere } from 'typeorm'
 import { QueryDeepPartialEntity } from 'typeorm/query-builder/QueryPartialEntity'
 import { Pagination } from '../dtos/pagination.dto'
+import { ExceptionFactory } from '../exceptions/custom-exceptions'
 import { AbstractEntity } from './abstract-entity'
 import { AbstractRepository } from './abstract-repository'
-import { ExceptionFactory } from '../exceptions/custom-exceptions'
 
 @Injectable()
 export abstract class AbstractService<T extends AbstractEntity> {
@@ -192,5 +192,26 @@ export abstract class AbstractService<T extends AbstractEntity> {
 
     entity = await this.create(createDto)
     return { entity, created: true }
+  }
+
+  async findOneWithRelations(
+    conditions: FindOptionsWhere<T>,
+    relations: string[] = [],
+  ): Promise<T | null> {
+    return await this.repository.findOne({
+      where: conditions,
+      relations,
+    })
+  }
+
+  async findOneByWithRelations(
+    conditions: FindOptionsWhere<T>,
+    relations: string[] = [],
+  ): Promise<T> {
+    const entity = await this.findOneWithRelations(conditions, relations)
+    if (!entity) {
+      throw ExceptionFactory.notFound(this.entityName, conditions)
+    }
+    return entity
   }
 }

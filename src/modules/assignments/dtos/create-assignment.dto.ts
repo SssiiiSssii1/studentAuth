@@ -1,8 +1,8 @@
-import { IsString, IsNotEmpty, IsDate, IsUUID, IsOptional } from 'class-validator';
-import { Transform, Type } from 'class-transformer';
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger'
+import { Transform, Type } from 'class-transformer'
+import { IsDate, IsNotEmpty, IsString, IsUUID } from 'class-validator'
 
-export class assignmentDTO {
+export class CreateAssignmentDto {
     @ApiProperty({
         example: 'Final Project Assignment',
         description: 'Title of the assignment',
@@ -11,7 +11,7 @@ export class assignmentDTO {
     @IsNotEmpty()
     @IsString()
     @Transform(({ value }: { value: string }) => value.trim().toLowerCase())
-    title: string;
+    title: string
 
     @ApiProperty({
         example: 'Must include user authentication, database integration, and responsive design',
@@ -19,7 +19,7 @@ export class assignmentDTO {
     })
     @IsNotEmpty()
     @IsString()
-    requirements: string;
+    requirements: string
 
     @ApiProperty({
         example: 'scheduled-program-uuid-123',
@@ -28,7 +28,7 @@ export class assignmentDTO {
     @IsNotEmpty()
     @IsString()
     @IsUUID()
-    scheduledProgramId: string;
+    scheduledProgramId: string
 
     @ApiProperty({
         example: '2024-01-15T23:59:59.000Z',
@@ -39,7 +39,7 @@ export class assignmentDTO {
     @IsNotEmpty()
     @Type(() => Date)
     @IsDate()
-    endDate: Date;
+    endDate: Date
 
     @ApiProperty({
         example: '2024-01-01T00:00:00.000Z',
@@ -50,7 +50,7 @@ export class assignmentDTO {
     @IsNotEmpty()
     @Type(() => Date)
     @IsDate()
-    startDate: Date;
+    startDate: Date
 
     @ApiProperty({
         example: 'instructor-uuid-123',
@@ -59,5 +59,5 @@ export class assignmentDTO {
     @IsUUID()
     @IsNotEmpty()
     @IsString()
-    createdById: string;
+    createdById: string
 }

@@ -1,13 +1,9 @@
-import { Roles } from '@common/decorators'
+import { Paginate, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
-import {
-    Body,
-    Controller,
-    Post,
-    UseGuards,
-} from '@nestjs/common'
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common'
 import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { Pagination } from '@src/common/dtos'
 import { CreateStudentDto } from '../dtos'
 import { StudentEntity } from '../entities/student.entity'
 import { StudentService } from '../services/student.service'
@@ -44,6 +40,32 @@ export class StudentController {
         description: 'Conflict - Student with this email already exists',
     })
     async createStudent(@Body() createDto: CreateStudentDto): Promise<StudentEntity> {
-        return this.studentService.createStudent(createDto)
+        return this.studentService.create(createDto)
     }
-} 
+
+    @Get()
+    @ApiOperation({
+        summary: 'Get all students',
+        description: 'Get all students',
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Students fetched successfully',
+        type: [StudentEntity],
+    })
+    @SwaggerDocumentationPaginationQuery()
+    async getStudents(@Paginate() pagination: Pagination): Promise<{
+        totalCount: number
+        pages: number
+        items: StudentEntity[]
+    }> {
+        return this.studentService.findAllWithPagination({}, ['submissions', 'grades'], pagination, {
+            id: true,
+            first_name: true,
+            last_name: true,
+            email: true,
+            created_at: true,
+            updated_at: true,
+        })
+    }
+}
