@@ -31,8 +31,9 @@ import { InstructorService } from '../services/instructor.service'
 
 @ApiTags('instructors')
 @Controller('instructors')
-@UseGuards(RolesGuard)
 @ApiBearerAuth()
+@UseGuards(RolesGuard)
+@Roles(Role.ADMIN)
 export class InstructorController {
   constructor(private readonly instructorService: InstructorService) { }
 
