@@ -187,7 +187,7 @@ describe('SessionService', () => {
 
     it('should soft delete session', async () => {
       mockSessionRepository.find.mockResolvedValue([mockSessionEntity])
-      mockSessionRepository.softDelete.mockResolvedValue({ affected: 1 })
+      mockSessionRepository.softRemove = jest.fn().mockResolvedValue(mockSessionEntity)
 
       const result = await service.softDeleteBy({ id: mockSessionId })
 

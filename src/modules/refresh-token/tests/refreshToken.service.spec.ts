@@ -136,7 +136,7 @@ describe('RefreshTokenService', () => {
   describe('refreshAccessToken', () => {
     it('should refresh access token successfully', async () => {
       const newRefreshToken = { ...mockRefreshTokenEntity, token: 'new-refresh-token' }
-      const mockPayload = { sub: mockAdminId, userType: Role.ADMIN }
+      const mockPayload = { sub: mockAdminId, role: Role.ADMIN }
 
       mockRefreshTokenRepo.findByToken.mockResolvedValue(mockRefreshTokenEntity)
       mockRefreshTokenRepo.revokeToken.mockResolvedValue(undefined)

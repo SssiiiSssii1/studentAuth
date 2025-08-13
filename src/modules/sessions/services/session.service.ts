@@ -198,7 +198,6 @@ export class SessionService extends AbstractService<SessionEntity> {
     for (const session of sessions) {
       this.logger.log(`Cleaning up uploads for session ${session.id} before deletion`)
 
-      // Clean up associated uploads (both session thumbnails and session materials)
       await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
         UploadEntityType.SESSION,
         session.id,
@@ -209,9 +208,8 @@ export class SessionService extends AbstractService<SessionEntity> {
         session.id,
       )
 
-      // Call the parent's softDeleteBy method for this specific session
-      const result = await super.softDeleteBy({ id: session.id })
-      totalAffected += result.affected || 0
+      await this.sessionRepository.softRemove(session)
+      totalAffected += 1
 
       if (session.program_id) {
         programsNeedingResequence.add(session.program_id)

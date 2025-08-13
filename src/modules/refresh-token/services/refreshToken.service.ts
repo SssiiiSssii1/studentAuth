@@ -45,9 +45,9 @@ export class RefreshTokenService extends AbstractService<RefreshTokenEntity> {
 
         // Create new tokens
         const user = storedToken.manager
-        const userType = user.role === Role.ADMIN ? Role.ADMIN : Role.INSTRUCTOR
+        const role = user.role === Role.ADMIN ? Role.ADMIN : Role.INSTRUCTOR
 
-        const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, userType)
+        const payload = this.jwtService.generateTokenPayload(user, TokenType.ACCESS, role)
         const newAccessToken = this.jwtService.generateToken(payload, TokenType.ACCESS)
         const newRefreshToken = await this.createRefreshToken(user)
 

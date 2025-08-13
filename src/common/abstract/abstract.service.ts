@@ -217,4 +217,25 @@ export abstract class AbstractService<T extends AbstractEntity> {
     entity = await this.create(createDto)
     return { entity, created: true }
   }
+
+  async findOneWithRelations(
+    conditions: FindOptionsWhere<T>,
+    relations: string[] = [],
+  ): Promise<T | null> {
+    return await this.repository.findOne({
+      where: conditions,
+      relations,
+    })
+  }
+
+  async findOneByWithRelations(
+    conditions: FindOptionsWhere<T>,
+    relations: string[] = [],
+  ): Promise<T> {
+    const entity = await this.findOneWithRelations(conditions, relations)
+    if (!entity) {
+      throw ExceptionFactory.notFound(this.entityName, conditions)
+    }
+    return entity
+  }
 }

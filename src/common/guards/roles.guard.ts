@@ -18,7 +18,6 @@ export class RolesGuard implements CanActivate {
 
     const request = context.switchToHttp().getRequest()
     const user = request.user
-
     if (!user || !user.role) {
       throw new ForbiddenException('User not authenticated or role not found')
     }

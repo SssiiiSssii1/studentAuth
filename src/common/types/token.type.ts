@@ -6,18 +6,13 @@ export enum TokenType {
   PASSWORD_RESET = 'password_reset'
 }
 
-export enum UserType {
-  ADMIN = 'admin',
-  INSTRUCTOR = 'instructor',
-  STUDENT = 'student',
-  MODERATOR = 'moderator'
-}
+// Deprecated: Use Role enum instead of UserType
 
 export interface TokenPayload {
   sub: string
   email: string
   name: string
-  userType: Role
+  role: Role
   type: TokenType
 }
 
@@ -25,7 +20,7 @@ export class TokenPayloadDto {
   sub: string
   email: string
   name: string
-  userType: UserType
+  role: Role
   type: TokenType
 }
 
@@ -33,7 +28,7 @@ export interface RefreshTokenPayloadDto {
   sub: string
   email: string
   name: string
-  userType: UserType
+  role: Role
   type: TokenType
   token: string
 }

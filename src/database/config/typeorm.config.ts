@@ -1,17 +1,21 @@
 import { CustomConfigService } from '@common/config/config.service'
 import { ConfigService } from '@nestjs/config'
-import { ManagementEntity } from '@src/modules/management/entities/management.entity'
-import { RefreshTokenEntity } from '@src/modules/refresh-token/entities/refreshToken.entity'
-import { ProgramEntity } from '@src/modules/programs/entities/program.entity'
-import { SessionEntity } from '@src/modules/sessions/entities/session.entity'
-import { TagEntity } from '@src/modules/tags/entities/tag.entity'
-import { UploadEntity } from '@src/modules/uploads/entities/upload.entity'
-import { AnnouncementEntity } from '@src/modules/announcements/entities/announcement.entity'
-import { SessionMaterialEntity } from '@src/modules/session-materials/entities/session-material.entity'
-import { ScheduledProgramEntity } from '@src/modules/scheduled-programs/entities/scheduled-program.entity'
-import { ScheduledSessionEntity } from '@src/modules/scheduled-sessions/entities/scheduled-session.entity'
 import { config } from 'dotenv'
 import { DataSource } from 'typeorm'
+import { AnnouncementEntity } from '@modules/announcements/entities/announcement.entity'
+import { AssignmentEntity } from '@modules/assignments/entities/assignment.entity'
+import { AssignmentSubmissionEntity } from '@modules/assignment-submissions/entities/assignment-submission.entity'
+import { GradesEntity } from '@modules/grades/entities/grades.entity'
+import { ManagementEntity } from '@modules/management/entities/management.entity'
+import { ProgramEntity } from '@modules/programs/entities/program.entity'
+import { RefreshTokenEntity } from '@modules/refresh-token/entities/refreshToken.entity'
+import { ScheduledProgramEntity } from '@modules/scheduled-programs/entities/scheduled-program.entity'
+import { ScheduledSessionEntity } from '@modules/scheduled-sessions/entities/scheduled-session.entity'
+import { SessionEntity } from '@modules/sessions/entities/session.entity'
+import { SessionMaterialEntity } from '@modules/session-materials/entities/session-material.entity'
+import { StudentEntity } from '@modules/students/entities/student.entity'
+import { TagEntity } from '@modules/tags/entities/tag.entity'
+import { UploadEntity } from '@modules/uploads/entities/upload.entity'
 
 config()
 
@@ -25,16 +29,20 @@ export const AppDataSource = new DataSource({
   password: configService.getDbPassword(),
   database: configService.getDbName(),
   entities: [
-    ManagementEntity,
-    RefreshTokenEntity,
-    ProgramEntity,
-    SessionEntity,
-    TagEntity,
-    UploadEntity,
     AnnouncementEntity,
-    SessionMaterialEntity,
+    AssignmentEntity,
+    AssignmentSubmissionEntity,
+    GradesEntity,
+    ManagementEntity,
+    ProgramEntity,
+    RefreshTokenEntity,
     ScheduledProgramEntity,
     ScheduledSessionEntity,
+    SessionEntity,
+    SessionMaterialEntity,
+    StudentEntity,
+    TagEntity,
+    UploadEntity,
   ],
   migrations: ['src/migrations/*.ts'],
   synchronize: configService.getNodeEnv() === 'development',

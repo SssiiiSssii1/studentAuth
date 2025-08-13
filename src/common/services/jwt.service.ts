@@ -41,7 +41,7 @@ export class JwtService extends MainJwtService {
    * @param userType Type of user (admin, instructor, student)
    * @returns TokenPayload object
    */
-  generateTokenPayload(user: any, type: TokenType, userType: Role): TokenPayload {
+  generateTokenPayload(user: any, type: TokenType, role: Role): TokenPayload {
     // Handle both fullName and name properties from ManagementEntity
     const name = user.fullName || user.name || ''
 
@@ -49,7 +49,7 @@ export class JwtService extends MainJwtService {
       sub: user.id.toString(),
       email: user.email,
       name,
-      userType,
+      role,
       type,
     }
   }

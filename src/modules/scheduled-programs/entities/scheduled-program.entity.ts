@@ -4,6 +4,8 @@ import { ScheduledProgramStatus } from '../../../common/enums/scheduled-program-
 import { ManagementEntity } from '../../management/entities/management.entity'
 import { ProgramEntity } from '../../programs/entities/program.entity'
 import { ScheduledSessionEntity } from '../../scheduled-sessions/entities/scheduled-session.entity'
+import { AssignmentEntity } from '@src/modules/assignments/entities/assignment.entity'
+import { StudentEntity } from '@src/modules/students/entities/student.entity'
 
 @Entity('scheduled_programs')
 export class ScheduledProgramEntity extends AbstractEntity {
@@ -41,4 +43,10 @@ export class ScheduledProgramEntity extends AbstractEntity {
 
   @OneToMany(() => ScheduledSessionEntity, scheduledSession => scheduledSession.scheduled_program)
   scheduled_sessions: ScheduledSessionEntity[]
+
+  @OneToMany(() => AssignmentEntity, assignment => assignment.scheduledProgram)
+  assignments: AssignmentEntity[];
+
+
+
 }
