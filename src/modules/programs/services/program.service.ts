@@ -107,7 +107,7 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     if (tag_ids !== undefined) {
       if (tag_ids.length === 0) {
-        program.tags = program.tags
+        program.tags = []
       } else {
         const tags = await this.validateAndGetTags(tag_ids)
         program.tags = tags
