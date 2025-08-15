@@ -3,6 +3,8 @@ import { ProgramEntity } from '@src/modules/programs/entities/program.entity'
 import { ProgramService } from '@src/modules/programs/services/program.service'
 import { UnifiedUploadService } from '@src/modules/uploads/services/unified-upload.service'
 import { Not } from 'typeorm'
+import { ScheduledSessionEntity } from '@src/modules/scheduled-sessions/entities/scheduled-session.entity'
+import { ExceptionFactory } from '@common/exceptions'
 import { AbstractService } from '../../../common/abstract/abstract.service'
 import { UploadEntityType, UploadField } from '../../../common/enums'
 import { StorageService } from '../../../common/services/storage/storage.service'
@@ -196,6 +198,16 @@ export class SessionService extends AbstractService<SessionEntity> {
     let totalAffected = 0
     const programsNeedingResequence = new Set<string>()
     for (const session of sessions) {
+      const associatedCount = await this.sessionRepository.manager.count(ScheduledSessionEntity, {
+        where: { session: { id: session.id } },
+      })
+      if (associatedCount > 0) {
+        throw ExceptionFactory.dependency(
+          'scheduled_session_association_exists',
+          `Cannot delete session ${session.id} because it has ${associatedCount} scheduled session(s).`,
+        )
+      }
+
       this.logger.log(`Cleaning up uploads for session ${session.id} before deletion`)
 
       await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
