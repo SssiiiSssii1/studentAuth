@@ -6,6 +6,8 @@ import {
   NotFoundException,
 } from '@nestjs/common'
 import { In } from 'typeorm'
+import { ScheduledProgramEntity } from '@src/modules/scheduled-programs/entities/scheduled-program.entity'
+import { ExceptionFactory } from '@common/exceptions'
 import { AbstractService } from '../../../common/abstract/abstract.service'
 import { Pagination } from '../../../common/dtos/pagination.dto'
 import {
@@ -542,6 +544,16 @@ export class ProgramService extends AbstractService<ProgramEntity> {
 
     let totalAffected = 0
     for (const program of programs) {
+      const associatedCount = await this.programRepository.manager.count(ScheduledProgramEntity, {
+        where: { program: { id: program.id } },
+      })
+      if (associatedCount > 0) {
+        throw ExceptionFactory.dependency(
+          'scheduled_program_association_exists',
+          `Cannot delete program ${program.id} because it has ${associatedCount} scheduled program(s).`,
+        )
+      }
+
       this.logger.log(`Cleaning up uploads for program ${program.id} before deletion`)
 
       await this.unifiedUploadService.cleanupUploadsForDeletedEntity(
