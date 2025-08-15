@@ -75,6 +75,7 @@ describe('ProgramService', () => {
       delete: jest.fn(),
       count: jest.fn(),
       target: ProgramEntity,
+      manager: { count: jest.fn() },
     }
 
     mockTagRepository = {
@@ -400,6 +401,8 @@ describe('ProgramService', () => {
         .fn()
         .mockResolvedValue(undefined)
       mockProgramRepository.softDelete.mockResolvedValue({ affected: 1 })
+      // No scheduled programs associated
+      mockProgramRepository.manager.count.mockResolvedValue(0)
 
       const result = await service.softDeleteBy({ id: mockProgramId })
 
@@ -408,11 +411,13 @@ describe('ProgramService', () => {
         'program',
         mockProgramId,
       )
+      expect(mockProgramRepository.manager.count).toHaveBeenCalled()
       expect(result.affected).toBe(1)
     })
 
     it('should return affected 0 when no program to delete', async () => {
       mockProgramRepository.find.mockResolvedValue([])
+      mockProgramRepository.manager.count.mockResolvedValue(0)
 
       const result = await service.softDeleteBy({ id: mockProgramId })
 

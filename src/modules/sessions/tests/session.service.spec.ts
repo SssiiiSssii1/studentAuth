@@ -48,6 +48,7 @@ describe('SessionService', () => {
       delete: jest.fn(),
       count: jest.fn(),
       target: SessionEntity,
+      manager: { count: jest.fn() },
     }
 
     // Create mocks for all dependencies
@@ -188,10 +189,13 @@ describe('SessionService', () => {
     it('should soft delete session', async () => {
       mockSessionRepository.find.mockResolvedValue([mockSessionEntity])
       mockSessionRepository.softRemove = jest.fn().mockResolvedValue(mockSessionEntity)
+      // No scheduled sessions associated
+      mockSessionRepository.manager.count.mockResolvedValue(0)
 
       const result = await service.softDeleteBy({ id: mockSessionId })
 
       expect(mockSessionRepository.find).toHaveBeenCalledWith({ where: { id: mockSessionId } })
+      expect(mockSessionRepository.manager.count).toHaveBeenCalled()
       expect(result.affected).toBe(1)
     })
 
