@@ -1,13 +1,16 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
+import { Type } from 'class-transformer'
 import {
   IsArray,
   IsBoolean,
+  IsDate,
   IsEmail,
   IsEnum,
   IsNumber,
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -57,7 +60,10 @@ function createSmartFieldDecorator(
 export const EmailField = (options: EmailFieldOptions = {}) => {
   return function (target: any, propertyKey: string | symbol) {
     // Apply base validators
-    IsEmail({}, { message: options.message ?? 'Must be a valid email address' })(target, propertyKey)
+    IsEmail({}, { message: options.message ?? 'Must be a valid email address' })(
+      target,
+      propertyKey,
+    )
 
     // Apply additional validators based on options
     if (options.maxLength) MaxLength(options.maxLength)(target, propertyKey)
@@ -143,8 +149,7 @@ export const UUIDField = (options: UUIDFieldOptions = {}) => {
     // Apply validators based on options
     const version = options.version ?? 'all'
     IsUUID(version, {
-      message:
-        options.message ?? `Must be a valid UUID${version !== 'all' ? ` v${version}` : ''}`,
+      message: options.message ?? `Must be a valid UUID${version !== 'all' ? ` v${version}` : ''}`,
     })(target, propertyKey)
 
     // Create API property options
@@ -341,7 +346,8 @@ export const OptionalEnumField = (enumObject: any, options: OptionalFieldOptions
       enum: enumObject,
       example: options.example ?? Object.values(enumObject)[0],
       description:
-        options.description ?? `Optional enum value. Options: ${Object.values(enumObject).join(', ')}`,
+        options.description ??
+        `Optional enum value. Options: ${Object.values(enumObject).join(', ')}`,
       required: false,
       ...options.apiPropertyOptions,
     }
@@ -377,7 +383,10 @@ export const OptionalEmailField = (options: OptionalFieldOptions = {}) => {
   return function (target: any, propertyKey: string | symbol) {
     IsOptional()(target, propertyKey)
     ValidateIf(o => o[propertyKey] !== undefined && o[propertyKey] !== null)(target, propertyKey)
-    IsEmail({}, { message: options.message ?? 'Must be a valid email address' })(target, propertyKey)
+    IsEmail({}, { message: options.message ?? 'Must be a valid email address' })(
+      target,
+      propertyKey,
+    )
 
     if (options.maxLength) {
       MaxLength(options.maxLength)(target, propertyKey)
@@ -412,6 +421,99 @@ export const OptionalUUIDArrayField = (options: OptionalFieldOptions = {}) => {
       description: options.description ?? 'Array of UUID identifiers',
       required: false,
       isArray: true,
+      ...options.apiPropertyOptions,
+    }
+
+    ApiPropertyOptional(apiOptions)(target, propertyKey)
+  }
+}
+
+// Date Field Decorators
+export const DateField = (options: SmartFieldOptions = {}) => {
+  return function (target: any, propertyKey: string | symbol) {
+    // Transform and validate date
+    Type(() => Date)(target, propertyKey)
+    IsDate({ message: options.message ?? 'Must be a valid date-time (ISO8601)' })(
+      target,
+      propertyKey,
+    )
+
+    const apiOptions: any = {
+      type: String,
+      example: options.example ?? '2024-01-15T09:00:00Z',
+      description: options.description ?? 'Date-time in ISO8601 format',
+      format: 'date-time',
+      ...options.apiPropertyOptions,
+    }
+
+    const ApiDecorator = options.required === false ? ApiPropertyOptional : ApiProperty
+    ApiDecorator(apiOptions)(target, propertyKey)
+  }
+}
+
+export const OptionalDateField = (options: OptionalFieldOptions = {}) => {
+  return function (target: any, propertyKey: string | symbol) {
+    IsOptional()(target, propertyKey)
+    ValidateIf(o => o[propertyKey] !== undefined && o[propertyKey] !== null)(target, propertyKey)
+    Type(() => Date)(target, propertyKey)
+    IsDate({ message: options.message ?? 'Must be a valid date-time (ISO8601)' })(
+      target,
+      propertyKey,
+    )
+
+    const apiOptions: any = {
+      type: String,
+      example: options.example ?? '2024-01-15T09:00:00Z',
+      description: options.description ?? 'Optional date-time in ISO8601 format',
+      format: 'date-time',
+      required: false,
+      ...options.apiPropertyOptions,
+    }
+
+    ApiPropertyOptional(apiOptions)(target, propertyKey)
+  }
+}
+
+// Time Field Decorators (HH:mm:ss)
+const HH_MM_SS_REGEX = /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/
+
+export const TimeField = (options: SmartFieldOptions = {}) => {
+  return function (target: any, propertyKey: string | symbol) {
+    IsString()(target, propertyKey)
+    Matches(HH_MM_SS_REGEX, {
+      message: options.message ?? 'Must be in HH:mm:ss format',
+    })(target, propertyKey)
+
+    const apiOptions: any = {
+      type: String,
+      example: options.example ?? '10:00:00',
+      description: options.description ?? 'Time in HH:mm:ss (24h) format',
+      format: 'time',
+      pattern: HH_MM_SS_REGEX.source,
+      ...options.apiPropertyOptions,
+    }
+
+    const ApiDecorator = options.required === false ? ApiPropertyOptional : ApiProperty
+    ApiDecorator(apiOptions)(target, propertyKey)
+  }
+}
+
+export const OptionalTimeField = (options: OptionalFieldOptions = {}) => {
+  return function (target: any, propertyKey: string | symbol) {
+    IsOptional()(target, propertyKey)
+    ValidateIf(o => o[propertyKey] !== undefined && o[propertyKey] !== null)(target, propertyKey)
+    IsString()(target, propertyKey)
+    Matches(HH_MM_SS_REGEX, {
+      message: options.message ?? 'Must be in HH:mm:ss format',
+    })(target, propertyKey)
+
+    const apiOptions: any = {
+      type: String,
+      example: options.example ?? '10:00:00',
+      description: options.description ?? 'Optional time in HH:mm:ss (24h) format',
+      format: 'time',
+      required: false,
+      pattern: HH_MM_SS_REGEX.source,
       ...options.apiPropertyOptions,
     }
 

@@ -3,23 +3,16 @@ import { Type } from 'class-transformer'
 import {
   IsArray,
   IsBoolean,
-  IsDate,
-  IsNumber,
   IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  Max,
-  Min,
   ValidateNested,
 } from 'class-validator'
+import { OptionalNumberField, OptionalUUIDArrayField, OptionalDateField, OptionalTimeField, UUIDField } from '@common/smart-docs'
 
 export class UpdateProgramScheduledSessionDto {
-  @ApiPropertyOptional({
+  @UUIDField({
     example: '123e4567-e89b-12d3-a456-426614174001',
     description: 'ID of the session to schedule (required for updates)',
   })
-  @IsUUID()
   session_id: string
 
   @ApiPropertyOptional({
@@ -30,77 +23,39 @@ export class UpdateProgramScheduledSessionDto {
   @IsBoolean()
   is_selected?: boolean
 
-  @ApiPropertyOptional({
-    example: '2024-01-20T10:00:00Z',
+  @OptionalDateField({
     description: 'Date and time when the session is scheduled (required when is_selected is true)',
   })
-  @IsOptional()
-  @Type(() => Date)
-  @IsDate()
   scheduled_date?: Date | null
 
-  @ApiPropertyOptional({
-    example: '10:00:00',
+  @OptionalTimeField({
     description: 'Start time of the session in HH:mm:ss format (required when is_selected is true)',
-  })
-  @IsOptional()
-  @IsString()
-  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/, {
-    message: 'start_time must be in HH:mm:ss format',
   })
   start_time?: string | null
 
-  @ApiPropertyOptional({
-    example: '12:00:00',
+  @OptionalTimeField({
     description: 'End time of the session in HH:mm:ss format (required when is_selected is true)',
-  })
-  @IsOptional()
-  @IsString()
-  @Matches(/^([0-1]?[0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]$/, {
-    message: 'end_time must be in HH:mm:ss format',
   })
   end_time?: string | null
 }
 
 export class UpdateScheduledProgramDto {
-  @ApiPropertyOptional({
-    example: '2024-01-15T09:00:00Z',
-    description: 'Start date and time of the scheduled program',
-  })
-  @IsOptional()
-  @Type(() => Date)
-  @IsDate()
+  @OptionalDateField({ description: 'Start date and time of the scheduled program' })
   start_date?: Date
 
-  @ApiPropertyOptional({
-    example: '2024-03-15T18:00:00Z',
-    description: 'End date and time of the scheduled program',
-  })
-  @IsOptional()
-  @Type(() => Date)
-  @IsDate()
+  @OptionalDateField({ description: 'End date and time of the scheduled program' })
   end_date?: Date
 
-  @ApiPropertyOptional({
-    example: 15.5,
+  @OptionalNumberField({
     description: 'Discount percentage (0-100)',
-    minimum: 0,
-    maximum: 100,
+    min: 0,
+    max: 100,
   })
-  @IsOptional()
-  @IsNumber()
-  @Min(0)
-  @Max(100)
   discount?: number
 
-  @ApiPropertyOptional({
-    type: [String],
-    example: ['123e4567-e89b-12d3-a456-426614174000'],
+  @OptionalUUIDArrayField({
     description: 'Complete array of instructor IDs (replaces existing instructors)',
   })
-  @IsOptional()
-  @IsArray()
-  @IsUUID('all', { each: true })
   instructor_ids?: string[]
 
   @ApiPropertyOptional({
