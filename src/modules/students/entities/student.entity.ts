@@ -1,26 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger'
 import { GradesEntity } from '@src/modules/grades/entities/grades.entity'
 import { AssignmentSubmissionEntity } from '@src/modules/assignment-submissions/entities/assignment-submission.entity'
+import { RefreshTokenEntity } from '@src/modules/refresh-token/entities/refreshToken.entity'
 import { Column, Entity, OneToMany } from 'typeorm'
 import { AbstractEntity } from '../../../common/abstract/abstract-entity'
 
 @Entity('students')
 export class StudentEntity extends AbstractEntity {
     @ApiProperty({
-        example: 'Ahmed',
-        description: 'First name of the student',
+        example: 'Ahmed Mohamed',
+        description: 'Full name of the student',
         maxLength: 255,
     })
     @Column({ type: 'varchar', length: 255, nullable: false })
-    first_name: string
-
-    @ApiProperty({
-        example: 'Mohamed',
-        description: 'Last name of the student',
-        maxLength: 255,
-    })
-    @Column({ type: 'varchar', length: 255, nullable: false })
-    last_name: string
+    name: string
 
     @ApiProperty({
         example: 'ahmed.mohamed@example.com',
@@ -105,4 +98,7 @@ export class StudentEntity extends AbstractEntity {
     })
     @OneToMany(() => AssignmentSubmissionEntity, submission => submission.student)
     submissions: AssignmentSubmissionEntity[]
+
+    @OneToMany(() => RefreshTokenEntity, refreshToken => refreshToken.student)
+    refreshTokens: RefreshTokenEntity[]
 }

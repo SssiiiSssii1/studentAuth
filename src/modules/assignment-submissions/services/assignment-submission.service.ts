@@ -173,7 +173,7 @@ export class AssignmentSubmissionService extends AbstractService<AssignmentSubmi
 
                 return {
                     submissionId: submission.id,
-                    studentName: `${submission.student.first_name} ${submission.student.last_name}`,
+                    studentName: submission.student.name,
                     submittedAt: submission.submitted_at,
                     fileUrl: submission.submission_files,
                     comment: submission.comment,

@@ -153,7 +153,7 @@ export class AssignmentService extends AbstractService<AssignmentEntity> {
                 else status = 'not-graded'
 
                 return {
-                    studentName: `${submission.student.first_name} ${submission.student.last_name}`,
+                    studentName: submission.student.name,
                     student_id: submission.student_id,
                     status,
                     submittedOn: submission.submitted_at ?? null,

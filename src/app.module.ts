@@ -14,6 +14,7 @@ import { ManagementModule } from '@modules/management/management.module'
 import { ProgramManagementModule } from '@modules/program-management/program-management.module'
 import { RefreshTokenModule } from '@modules/refresh-token/refreshToken.module'
 import { StudentsModule } from '@modules/students/students.module'
+import { StudentAuthModule } from '@modules/student-auth/student-auth.module'
 import { Module } from '@nestjs/common'
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core'
 import { AccessTokenGuard } from './common'
@@ -41,6 +42,7 @@ import { AccessTokenGuard } from './common'
     AssignmentSubmissionModule,
     GradesModule,
     StudentsModule,
+    StudentAuthModule,
   ],
   providers: [
     CustomConfigService,

@@ -1,8 +1,8 @@
-import { Paginate, Roles, SwaggerDocumentationPaginationQuery } from '@common/decorators'
+import { Paginate, Roles, SwaggerDocumentationPaginationQuery, Public } from '@common/decorators'
 import { Role } from '@common/enums'
 import { RolesGuard } from '@common/guards'
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common'
-import { ApiBearerAuth, ApiBody, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger'
+import { Body, Controller, Get, Post, Query, UseGuards } from '@nestjs/common'
+import { ApiBearerAuth, ApiBody, ApiOperation, ApiQuery, ApiResponse, ApiTags } from '@nestjs/swagger'
 import { Pagination } from '@src/common/dtos'
 import { CreateStudentDto } from '../dtos'
 import { StudentEntity } from '../entities/student.entity'
@@ -16,7 +16,7 @@ import { StudentService } from '../services/student.service'
 export class StudentController {
     constructor(private readonly studentService: StudentService) { }
 
-    @Post()
+    @Post('create')
     @ApiOperation({
         summary: 'Create a new student',
         description: 'Create a new student with the provided information',
@@ -61,11 +61,35 @@ export class StudentController {
     }> {
         return this.studentService.findAllWithPagination({}, ['submissions', 'grades'], pagination, {
             id: true,
-            first_name: true,
-            last_name: true,
+            name: true,
             email: true,
             created_at: true,
             updated_at: true,
         })
+    }
+
+    @Public()
+    @Get('find-by-email')
+    @ApiOperation({
+        summary: 'Find student by email',
+        description: 'Find a specific student by email address',
+    })
+    @ApiQuery({
+        name: 'email',
+        description: 'Email address of the student',
+        example: 'ahmed.student@example.com',
+        required: true,
+    })
+    @ApiResponse({
+        status: 200,
+        description: 'Student found successfully',
+        type: StudentEntity,
+    })
+    @ApiResponse({
+        status: 404,
+        description: 'Student not found with this email',
+    })
+    async findStudentByEmail(@Query('email') email: string): Promise<StudentEntity> {
+        return this.studentService.findOneBy({ email })
     }
 }

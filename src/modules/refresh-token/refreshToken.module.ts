@@ -6,12 +6,16 @@ import { RefreshTokenService } from './services/refreshToken.service';
 import { ConfigModule } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { JwtService } from '@src/common/services/jwt.service';
+import { ManagementModule } from '@modules/management/management.module';
+import { StudentsModule } from '@modules/students/students.module';
 
 @Module({
   imports: [
     TypeOrmModule.forFeature([RefreshTokenEntity]),
     ConfigModule,
     JwtModule.register({}),
+    ManagementModule,
+    StudentsModule,
   ],
   providers: [
     RefreshTokenService,

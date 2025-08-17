@@ -3,24 +3,14 @@ import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator'
 
 export class CreateStudentDto {
     @ApiProperty({
-        example: 'Ahmed',
-        description: 'First name of the student',
+        example: 'Ahmed Mohamed',
+        description: 'Full name of the student',
         maxLength: 255,
     })
     @IsString()
     @MinLength(2)
     @MaxLength(255)
-    first_name: string
-
-    @ApiProperty({
-        example: 'Mohamed',
-        description: 'Last name of the student',
-        maxLength: 255,
-    })
-    @IsString()
-    @MinLength(2)
-    @MaxLength(255)
-    last_name: string
+    name: string
 
     @ApiProperty({
         example: 'ahmed.mohamed@example.com',
